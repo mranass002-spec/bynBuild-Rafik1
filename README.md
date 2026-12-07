@@ -49,7 +49,7 @@
 ## 📥 التثبيت
 
 ### من ملف APK
-1. اذهب إلى قسم [Releases](https://github.com/king-anyo/rafik/releases)
+1. اذهب إلى قسم [Releases]([https://github.com/king-anyo/rafik/releases](https://github.com/mranass002-spec/bynBuild-Rafik1/releases/tag/v1.0.1))
 2. حمّل أحدث ملف `rafik-apk` (الإصدار 1.0.1)
 3. ثبّته على جهازك (تأكد من تفعيل "مصادر غير معروفة" إذا لزم الأمر)
 
