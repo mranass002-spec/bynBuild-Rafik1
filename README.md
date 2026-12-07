@@ -2,12 +2,6 @@
 
 **تطبيق مسبحة إلكترونية ذكية بمحرك صوتي محسّن وزر عائم متزامن**
 
-[![Build APK](https://github.com/king-anyo/rafik/actions/workflows/build.yml/badge.svg)](https://github.com/king-anyo/rafik/actions/workflows/build.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Flutter](https://img.shields.io/badge/Flutter-3.24.5-blue.svg)](https://flutter.dev)
-[![Version](https://img.shields.io/badge/Version-1.0.1-green.svg)](https://github.com/king-anyo/rafik/releases)
-
----
 
 ## 🌟 عن التطبيق
 
@@ -49,7 +43,9 @@
 ## 📥 التثبيت
 
 ### من ملف APK
-1. اذهب إلى قسم [Releases]([https://github.com/king-anyo/rafik/releases](https://github.com/mranass002-spec/bynBuild-Rafik1/releases/tag/v1.0.1))
+1. اذهب إلى قسم [Releaseshttps://github.com/mranass002-spec/bynBuild-Rafik1/releases/tag/v1.0.1<img width="720" height="1542" alt="1000032123" src="https://github.com/user-attachments/assets/af4bbd8f-4b99-4928-a944-c1ac0e2f9450" />
+<img width="720" height="1542" alt="1000032122" src="https://github.com/user-attachments/assets/46748e2a-3fc0-4b42-ad45-c8338e00a820" />
+)
 2. حمّل أحدث ملف `rafik-apk` (الإصدار 1.0.1)
 3. ثبّته على جهازك (تأكد من تفعيل "مصادر غير معروفة" إذا لزم الأمر)
 
@@ -72,7 +68,9 @@ flutter run
 
 المشروع مجهز بـ workflow يبني APK تلقائياً عند كل تحديث:
 
-1. ارفع الكود إلى GitHub
+1. ارفع الكود إلى Git<img width="720" height="1542" alt="1000032126" src="https://github.com/user-attachments/assets/1190849b-adc1-4fdd-a0b3-25fde5d8ccef" />
+<img width="720" height="1542" alt="1000032125" src="https://github.com/user-attachments/assets/26314081-7535-4cfb-884e-37cdc9fa0d90" />
+Hub
 2. اذهب إلى تبويب **Actions**
 3. انتظر اكتمال البناء
 4. حمّل APK من **Artifacts**
@@ -129,6 +127,7 @@ flutter run
 
 - الإصدار الحالي: `1.0.1`
 - سنة الإصدار: `2026`
+
 - [تابعني على Mez](https://mez.ink/mranass002/mranass002)
 
 ---
