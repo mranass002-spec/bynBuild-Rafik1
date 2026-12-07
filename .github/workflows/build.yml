@@ -1,0 +1,74 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: |
+          cp pubspec.yaml /tmp/pubspec.yaml
+          cp -r lib /tmp/lib_bak
+          flutter create --project-name rafik --org com.rafik.app --platforms=android .
+          cp /tmp/pubspec.yaml pubspec.yaml
+          rm -rf lib && cp -r /tmp/lib_bak lib
+          rm -rf test
+          python3 tools/patch_android.py
+
+      - name: Prepare and generate app icon
+        run: |
+          if [ -f icon.png ]; then
+            mkdir -p assets
+            cp icon.png assets/icon.png
+            python3 -m pip install --user Pillow
+            python3 - << 'EOF'
+          from PIL import Image
+          import os
+
+          src = Image.open("assets/icon.png").convert("RGBA")
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_root = "android/app/src/main/res"
+          for folder, px in sizes.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = src.resize((px, px), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"), format="PNG")
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"), format="PNG")
+
+          anydpi = os.path.join(res_root, "mipmap-anydpi-v26")
+          if os.path.isdir(anydpi):
+              for f in os.listdir(anydpi):
+                  os.remove(os.path.join(anydpi, f))
+          EOF
+          fi
+
+      - run: flutter pub get
+
+      - run: flutter build apk --release --no-shrink
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rafik-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
