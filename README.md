@@ -1,3 +1,4 @@
+<img width="1344" height="756" alt="1000032438" src="https://github.com/user-attachments/assets/8e260077-cfde-4f11-bb08-7e09dcf1767f" />
 # 📿 رَفِيق Rafik
 
 **تطبيق مسبحة إلكترونية ذكية بواجهة إعدادات احترافية ومحرك صوتي متقدم**
