@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 
 const appName = 'رَفِيق Rafik';
-const appVersion = '1.2.0'; // تم تحديث الإصدار
+const appVersion = '1.2.0'; 
 const developerName = 'السيد انس';
 const accountsLink = 'https://mez.ink/mranass002/mranass002';
 const accountsShort = 'mez.ink/mranass002/mranass002';
@@ -55,7 +55,8 @@ String tr(String ar, [List<Object> a = const []]) {
   return s;
 }
 
-const _en = <String, String>{
+// تم التغيير من const إلى final لحل مشكلة الترجمة
+final _en = <String, String>{
   'خدمة رَفِيق تعمل في الخلفية': 'Rafik is running in the background',
   'لا يوجد صوت عربي في الجهاز: ثبّت «خدمات الكلام من Google» وحمّل اللغة العربية': 'No Arabic voice found: install Google Speech Services and download Arabic',
   'فشل في تشغيل الصوت': 'Failed to play the audio',
