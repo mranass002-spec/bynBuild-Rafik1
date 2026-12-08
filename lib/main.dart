@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 
 const appName = 'رَفِيق Rafik';
-const appVersion = '1.2.0'; // تم تحديث الإصدار
+const appVersion = '1.2.0'; 
 const developerName = 'السيد انس';
 const accountsLink = 'https://mez.ink/mranass002/mranass002';
 const accountsShort = 'mez.ink/mranass002/mranass002';
@@ -56,44 +56,57 @@ String tr(String ar, [List<Object> a = const []]) {
 }
 
 final _en = <String, String>{
+  // Service & System
   'خدمة رَفِيق تعمل في الخلفية': 'Rafik is running in the background',
   'لا يوجد صوت عربي في الجهاز: ثبّت «خدمات الكلام من Google» وحمّل اللغة العربية': 'No Arabic voice found: install Google Speech Services and download Arabic',
   'فشل في تشغيل الصوت': 'Failed to play the audio',
   'خطأ في محرك الصوت: {0}': 'Speech engine error: {0}',
-  'لا يوجد مجلد': 'No folder selected',
-  'تعذرت الكتابة في المجلد، تحقق من صلاحية الوصول إلى الملفات': 'Could not write to the folder; check file access permission',
-  'أتممت {0} — تقبّل الله': 'Completed {0} — may Allah accept',
-  'تصفير العداد': 'Reset counter',
-  'سيتم تصفير العدد والدورات للذكر الحالي.': 'The count and rounds of the current dhikr will be reset.',
-  'إلغاء': 'Cancel',
-  'تصفير': 'Reset',
+  
+  // Main UI
   'الأذكار': 'Dhikr list',
-  'إضافة': 'Add',
-  'حذف': 'Delete',
+  'الذكر الحالي': 'Current dhikr',
+  'من {0}': 'of {0}',
   'الدورات': 'Rounds',
   'الهدف': 'Target',
   'المجموع': 'Total',
+  'الإعدادات': 'Settings',
+  
+  // Actions
+  'إضافة': 'Add',
+  'حذف': 'Delete',
   'تراجع': 'Undo',
   'عشوائي': 'Random',
-  'الذكر الحالي': 'Current dhikr',
-  'الإعدادات': 'Settings',
-  'إيقاف الاهتزاز': 'Turn off vibration',
-  'تشغيل الاهتزاز': 'Turn on vibration',
-  'الزر العائم': 'Floating button',
-  'من {0}': 'of {0}',
+  'تصفير': 'Reset',
+  'تصفير العداد': 'Reset counter',
+  'سيتم تصفير العدد والدورات للذكر الحالي.': 'The count and rounds of the current dhikr will be reset.',
+  'إلغاء': 'Cancel',
+  'أتممت {0} — تقبّل الله': 'Completed {0} — may Allah accept',
+  
+  // Settings Categories (Main Page)
   'المظهر واللغة': 'Appearance & Language',
-  'سمة التطبيق': 'App Theme',
+  'اختر السمة واللغة المفضلة': 'Choose preferred theme and language',
+  'التفاعل والتنبيهات': 'Interaction & Alerts',
+  'إدارة الاهتزاز ورسائل القفل': 'Manage vibration and lock screen messages',
+  'مميزات إضافية': 'Extra Features',
+  'الزر العائم والنسخ الاحتياطي': 'Floating button and backup',
+  'حول ومساعدة': 'About & Help',
+  'دليل الاستخدام ومعلومات التطبيق': 'User guide and app info',
+
+  // Appearance Page
   'اللغة': 'Language',
+  'سمة التطبيق': 'App Theme',
+  'عام': 'General',
   'الجهاز': 'System',
   'فاتح': 'Light',
   'داكن': 'Dark',
   'أزرق فاتح': 'Light blue',
   'أسود AMOLED': 'AMOLED black',
   'خلفية سوداء كاملة في الوضع الداكن': 'Pure black background in dark mode',
-  'التفاعل والتنبيهات': 'Interaction & Alerts',
   'الأرقام العربية': 'Arabic numerals',
   'الأرقام تظهر بالشكل ٠١٢٣': 'Numbers are shown as ٠١٢٣',
   'الأرقام تظهر بالشكل 0123': 'Numbers are shown as 0123',
+
+  // Interaction Page
   'الاهتزاز': 'Vibration',
   'اهتزاز عند كل تسبيحة، واهتزاز أقوى عند إتمام الدورة': 'Vibrate on every count, stronger when a round completes',
   'رسالة عند فتح القفل': 'Message on unlock',
@@ -104,15 +117,42 @@ final _en = <String, String>{
   'ذكر عشوائي': 'Random dhikr',
   'يظهر ذكر مختلف من قائمتك في كل مرة': 'A different dhikr from your list each time',
   'الذكر المحدد': 'Selected dhikr',
+  'اختر الذكر': 'Choose dhikr',
   'تجربة الآن': 'Try now',
   'اعرض الرسالة فوراً للتأكد من عملها': 'Show the message now to check it works',
-  'اختر الذكر': 'Choose dhikr',
+
+  // Extra Features Page
   'زر التسبيح العائم': 'Floating tasbih button',
   'منبثقة تظهر فوق التطبيقات الأخرى': 'A pop-up shown over other apps',
-  'مميزات إضافية': 'Extra Features',
   'النسخ الاحتياطي والاسترداد': 'Backup & restore',
   'نسخ يدوي وتلقائي إلى مجلد تختاره': 'Manual and automatic backup to a folder you choose',
-  'حول ومساعدة': 'About & Help',
+  
+  // Backup Page specific
+  'لا يوجد مجلد': 'No folder selected',
+  'تعذرت الكتابة في المجلد، تحقق من صلاحية الوصول إلى الملفات': 'Could not write to the folder; check file access permission',
+  'مجلد النسخ الاحتياطي': 'Backup folder',
+  'آخر نسخة': 'Last backup',
+  'نسخ احتياطي الآن': 'Back up now',
+  'اختر مجلد النسخ الاحتياطي أولاً': 'Choose a backup folder first',
+  'تم حفظ النسخة الاحتياطية': 'Backup saved',
+  'تم اختيار المجلد': 'Folder selected',
+  'تعذر اختيار المجلد': 'Could not choose the folder',
+  'النسخ التلقائي': 'Automatic backup',
+  'نسخ احتياطي تلقائي يومي': 'Daily automatic backup',
+  'يُحفظ في المجلد المحدد، ويُبقي آخر 10 نسخ تلقائية': 'Saved to the chosen folder; keeps the last 10 automatic copies',
+  'وقت النسخ': 'Backup time',
+  'الاسترداد': 'Restore',
+  'استرداد من ملف نسخة احتياطية': 'Restore from a backup file',
+  'استرداد النسخة': 'Restore backup',
+  'سيتم استبدال الأذكار والعدادات والإعدادات الحالية بمحتوى هذه النسخة. هل تريد المتابعة؟': 'Your current dhikr, counters and settings will be replaced with this backup. Continue?',
+  'تم الاسترداد بنجاح': 'Restored successfully',
+  'الملف غير صالح أو تعذرت قراءته': 'Invalid or unreadable file',
+  'يحفظ الملف الأذكار وعدّاداتها والإعدادات. اختيار مجلد خارجي يحتاج صلاحية «الوصول إلى كل الملفات».': 'The file stores your dhikr, their counters and settings. Choosing an external folder needs the "All files access" permission.',
+  'النسخ التلقائي يعمل عبر خدمة خلفية، وقد يتأخر قليلاً إن كان الهاتف في وضع السكون، ويُنفَّذ عند أول فتح للقفل أو للتطبيق.': 'Automatic backup runs through a background service. It may be delayed while the phone sleeps and runs at the next unlock or app open.',
+  'فعّل للتطبيق صلاحية «الوصول إلى كل الملفات» من إعدادات الجهاز ثم أعد المحاولة': 'Enable "All files access" for the app in device settings, then try again',
+  'لا يمكن الكتابة في هذا المجلد، اختر مجلداً آخر': 'Cannot write to this folder; choose another one',
+
+  // About & Guide
   'دليل المستخدم': 'User guide',
   'شرح طريقة استخدام المميزات': 'How to use the features',
   'حول التطبيق': 'About',
@@ -121,51 +161,28 @@ final _en = <String, String>{
   'الزر العائم (Floating Button)': 'Floating button',
   'فعّل زراً عائماً يظهر فوق جميع التطبيقات.\n• ضغطة قصيرة: تسبيح سريع.\n• ضغطة مطولة: تفتح قائمة لتغيير الذكر.': 'Enable a floating button over all apps.\n• Short press: count quickly.\n• Long press: opens a list to change the dhikr.',
   'من الإعدادات فعّل ميزة تعرض ذكراً عشوائياً أو محدداً كلما فتحت قفل هاتفك، لتذكيرك بالذكر.': 'From Settings, turn on a reminder that shows a random or chosen dhikr each time you unlock your phone.',
-  'النسخ الاحتياطي': 'Backup',
   'احفظ بياناتك بأمان: انسخ يدوياً أو تلقائياً (يومياً) إلى مجلد تختاره، واستعدها عند الحاجة.': 'Keep your data safe: back up manually or automatically (daily) to a folder you choose, and restore it any time.',
   'تخصيص الأذكار': 'Customize dhikr',
   'اضغط على بطاقة الذكر الحالي لإدارة القائمة: أضف أذكاراً جديدة وحدد أهدافها واحذف ما لا تريده.': 'Tap the current dhikr card to manage the list: add new dhikr, set targets, and delete what you do not need.',
-  'المظهر واللغة': 'Appearance & language',
   'اختر الوضع الفاتح أو الداكن أو AMOLED أو الأزرق الفاتح، والعربية أو الإنجليزية. يتزامن المظهر مع الزر العائم.': 'Choose light, dark, AMOLED or light blue, and Arabic or English. The theme also applies to the floating button.',
   'الإصدار: {0}': 'Version: {0}',
   'تطوير بواسطة: {0}': 'Developed by: {0}',
   'حساباتي': 'My accounts',
   'تم نسخ الرابط': 'Link copied',
   'جميع الحقوق محفوظة © 2026': 'All rights reserved © 2026',
-  'النسخ اليدوي': 'Manual backup',
-  'مجلد النسخ الاحتياطي': 'Backup folder',
-  'نسخ احتياطي الآن': 'Back up now',
-  'آخر نسخة': 'Last backup',
-  'النسخ التلقائي': 'Automatic backup',
-  'نسخ احتياطي تلقائي يومي': 'Daily automatic backup',
-  'يُحفظ في المجلد المحدد، ويُبقي آخر 10 نسخ تلقائية': 'Saved to the chosen folder; keeps the last 10 automatic copies',
-  'وقت النسخ': 'Backup time',
-  'الاسترداد': 'Restore',
-  'استرداد من ملف نسخة احتياطية': 'Restore from a backup file',
-  'يحفظ الملف الأذكار وعدّاداتها والإعدادات. اختيار مجلد خارجي يحتاج صلاحية «الوصول إلى كل الملفات».': 'The file stores your dhikr, their counters and settings. Choosing an external folder needs the "All files access" permission.',
-  'النسخ التلقائي يعمل عبر خدمة خلفية، وقد يتأخر قليلاً إن كان الهاتف في وضع السكون، ويُنفَّذ عند أول فتح للقفل أو للتطبيق.': 'Automatic backup runs through a background service. It may be delayed while the phone sleeps and runs at the next unlock or app open.',
-  'فعّل للتطبيق صلاحية «الوصول إلى كل الملفات» من إعدادات الجهاز ثم أعد المحاولة': 'Enable "All files access" for the app in device settings, then try again',
-  'لا يمكن الكتابة في هذا المجلد، اختر مجلداً آخر': 'Cannot write to this folder; choose another one',
-  'تم اختيار المجلد': 'Folder selected',
-  'تعذر اختيار المجلد': 'Could not choose the folder',
-  'اختر مجلد النسخ الاحتياطي أولاً': 'Choose a backup folder first',
-  'تم حفظ النسخة الاحتياطية': 'Backup saved',
-  'استرداد النسخة': 'Restore backup',
-  'سيتم استبدال الأذكار والعدادات والإعدادات الحالية بمحتوى هذه النسخة. هل تريد المتابعة؟': 'Your current dhikr, counters and settings will be replaced with this backup. Continue?',
-  'استرداد': 'Restore',
-  'تم الاسترداد بنجاح': 'Restored successfully',
-  'الملف غير صالح أو تعذرت قراءته': 'Invalid or unreadable file',
-  'إضافة ذكر': 'Add dhikr',
-  'نص الذكر': 'Dhikr text',
-  'عدد التسبيحات (الهدف)': 'Count (target)',
-  'اكتب نص الذكر': 'Enter the dhikr text',
-  'العدد من 1 إلى 100000': 'Number must be 1 to 100000',
+  
+  // Floating Button & Misc
   'تم إيقاف الزر العائم': 'Floating button stopped',
   'فعّل صلاحية "الظهور فوق التطبيقات" ثم أعد المحاولة': 'Enable the "Display over other apps" permission and try again',
   'الزر العائم يعمل': 'Floating button is running',
   'تم تشغيل الزر العائم': 'Floating button started',
   'تعذر تشغيل الزر العائم': 'Could not start the floating button',
   'رجوع': 'Back',
+  'إضافة ذكر': 'Add dhikr',
+  'نص الذكر': 'Dhikr text',
+  'عدد التسبيحات (الهدف)': 'Count (target)',
+  'اكتب نص الذكر': 'Enter the dhikr text',
+  'العدد من 1 إلى 100000': 'Number must be 1 to 100000',
 };
 
 // ───────────── أدوات عامة ─────────────
@@ -800,7 +817,9 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 }
 
-// ───────────── صفحة المظهر واللغة الجديدة ─────────────
+// ───────────── الصفحات الفرعية للإعدادات (الهيكل الجديد) ─────────────
+
+// 1. صفحة المظهر واللغة
 class AppearancePage extends StatelessWidget {
   const AppearancePage({super.key, required this.s});
   final Settings s;
@@ -814,7 +833,6 @@ class AppearancePage extends StatelessWidget {
         child: ListenableBuilder(
           listenable: s,
           builder: (context, _) => ListView(children: [
-            // قسم اللغة
             Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('اللغة'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
             SettingsGroup(children: [
               Padding(
@@ -822,20 +840,12 @@ class AppearancePage extends StatelessWidget {
                 child: Wrap(
                   spacing: 8, runSpacing: 8,
                   children: [
-                    ChoiceChip(
-                      label: const Text('العربية'), selected: s.lang == 'ar',
-                      onSelected: (v) { if (v) s.update(lang: 'ar'); },
-                    ),
-                    ChoiceChip(
-                      label: const Text('English'), selected: s.lang == 'en',
-                      onSelected: (v) { if (v) s.update(lang: 'en'); },
-                    ),
+                    ChoiceChip(label: const Text('العربية'), selected: s.lang == 'ar', onSelected: (v) { if (v) s.update(lang: 'ar'); }),
+                    ChoiceChip(label: const Text('English'), selected: s.lang == 'en', onSelected: (v) { if (v) s.update(lang: 'en'); }),
                   ],
                 ),
               ),
             ]),
-
-            // قسم السمة
             Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('سمة التطبيق'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
             SettingsGroup(children: [
               Padding(
@@ -857,8 +867,6 @@ class AppearancePage extends StatelessWidget {
                 showDivider: false,
               ),
             ]),
-            
-            // خيار الأرقام (يتبع اللغة والمظهر)
              Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('عام'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
              SettingsGroup(children: [
                SettingsItem(
@@ -868,7 +876,6 @@ class AppearancePage extends StatelessWidget {
                   showDivider: false,
                 ),
              ])
-
           ]),
         ),
       ),
@@ -876,23 +883,122 @@ class AppearancePage extends StatelessWidget {
   }
 }
 
-// ───────────── صفحة الإعدادات الرئيسية ─────────────
-String _unlockLabel(Settings s) {
-  final l = loadDhikrList(s.p);
-  return l.firstWhere((x) => x.id == s.unlockId, orElse: () => l.first).text;
+// 2. صفحة التفاعل والتنبيهات
+class InteractionPage extends StatelessWidget {
+  const InteractionPage({super.key, required this.s});
+  final Settings s;
+
+  String _unlockLabel(Settings s) {
+    final l = loadDhikrList(s.p);
+    return l.firstWhere((x) => x.id == s.unlockId, orElse: () => l.first).text;
+  }
+
+  Future<void> _pickUnlockDhikr(BuildContext c, Settings s) async {
+    final r = await showDialog<String>(
+      context: c,
+      builder: (ctx) => SimpleDialog(
+        title: Text(tr('اختر الذكر')),
+        children: [for (final x in loadDhikrList(s.p)) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, x.id), child: Text(x.text, textDirection: TextDirection.rtl))],
+      ),
+    );
+    if (r != null) s.update(unlockId: r);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('التفاعل والتنبيهات'))),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: s,
+          builder: (context, _) => ListView(children: [
+            SettingsGroup(children: [
+              SettingsItem(
+                icon: Icons.vibration, title: tr('الاهتزاز'),
+                subtitle: tr('اهتزاز عند كل تسبيحة، واهتزاز أقوى عند إتمام الدورة'),
+                trailing: Switch(value: s.vib, onChanged: (v) { s.update(vib: v); if (v) buzz(false); }),
+              ),
+            ]),
+            const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('رسالة القفل', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
+            SettingsGroup(children: [
+              SettingsItem(
+                icon: Icons.lock_open_outlined, title: tr('رسالة عند فتح القفل'),
+                subtitle: tr('يظهر ذكر عند كل فتح لقفل الشاشة'),
+                trailing: Switch(value: s.unlockOn, onChanged: (v) async {
+                  s.update(unlockOn: v);
+                  await Future<void>.delayed(const Duration(milliseconds: 250));
+                  try { await syncService(s.p); } catch (_) {}
+                }),
+              ),
+              if (s.unlockOn) ...[
+                SettingsItem(
+                  icon: Icons.volume_up_outlined, title: tr('صوت الذكر'),
+                  subtitle: tr('قراءة الذكر بصوت عند ظهوره (يحتاج صوتاً عربياً في الجهاز)'),
+                  trailing: Switch(value: s.unlockSound, onChanged: (v) => s.update(unlockSound: v)),
+                ),
+                SettingsItem(
+                  icon: Icons.shuffle_outlined, title: tr('ذكر عشوائي'),
+                  subtitle: tr('يظهر ذكر مختلف من قائمتك في كل مرة'),
+                  trailing: Switch(value: s.unlockRandom, onChanged: (v) => s.update(unlockRandom: v)),
+                ),
+                if (!s.unlockRandom)
+                  SettingsItem(
+                    icon: Icons.edit_note_outlined, title: tr('الذكر المحدد'),
+                    subtitle: _unlockLabel(s),
+                    onTap: () => _pickUnlockDhikr(context, s),
+                  ),
+                SettingsItem(
+                  icon: Icons.play_circle_outline, title: tr('تجربة الآن'),
+                  subtitle: tr('اعرض الرسالة فوراً للتأكد من عملها'),
+                  onTap: () async {
+                    final e = await showUnlockDhikr(force: true);
+                    if (e != null && context.mounted) snack(context, e);
+                  },
+                  showDivider: false,
+                ),
+              ],
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
-Future<void> _pickUnlockDhikr(BuildContext c, Settings s) async {
-  final r = await showDialog<String>(
-    context: c,
-    builder: (ctx) => SimpleDialog(
-      title: Text(tr('اختر الذكر')),
-      children: [for (final x in loadDhikrList(s.p)) SimpleDialogOption(onPressed: () => Navigator.pop(ctx, x.id), child: Text(x.text, textDirection: TextDirection.rtl))],
-    ),
-  );
-  if (r != null) s.update(unlockId: r);
+// 3. صفحة المميزات الإضافية
+class FeaturesPage extends StatelessWidget {
+  const FeaturesPage({super.key, required this.s});
+  final Settings s;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('مميزات إضافية'))),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: s,
+          builder: (context, _) => ListView(children: [
+            SettingsGroup(children: [
+              SettingsItem(
+                icon: Icons.bubble_chart_outlined, title: tr('زر التسبيح العائم'),
+                subtitle: tr('منبثقة تظهر فوق التطبيقات الأخرى'),
+                trailing: const _FloatTile(),
+              ),
+              SettingsItem(
+                icon: Icons.backup_outlined, title: tr('النسخ الاحتياطي والاسترداد'),
+                subtitle: tr('نسخ يدوي وتلقائي إلى مجلد تختاره'),
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BackupPage(s: s))),
+                showDivider: false,
+              ),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
 }
 
+// ───────────── صفحة الإعدادات الرئيسية (القائمة الجامعة) ─────────────
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.s});
   final Settings s;
@@ -904,94 +1010,30 @@ class SettingsPage extends StatelessWidget {
             listenable: s,
             builder: (context, _) => ListView(children: [
               
-              // المجموعة 1: المظهر واللغة (زر واحد يقود للصفحة الجديدة)
-              const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('المظهر واللغة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
-              SettingsGroup(children: [
-                SettingsItem(
-                  icon: Icons.palette_outlined, title: tr('المظهر واللغة'),
-                  subtitle: tr('اختر الوضع الفاتح أو الداكن أو AMOLED أو الأزرق الفاتح، والعربية أو الإنجليزية.'),
-                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AppearancePage(s: s))),
-                  showDivider: false,
-                ),
-              ]),
+              SettingsItem(
+                icon: Icons.palette_outlined, title: tr('المظهر واللغة'),
+                subtitle: tr('اختر السمة واللغة المفضلة'),
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AppearancePage(s: s))),
+              ),
 
-              // المجموعة 2: التفاعل والتنبيهات
-              const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('التفاعل والتنبيهات', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
-              SettingsGroup(children: [
-                SettingsItem(
-                  icon: Icons.vibration, title: tr('الاهتزاز'),
-                  subtitle: tr('اهتزاز عند كل تسبيحة، واهتزاز أقوى عند إتمام الدورة'),
-                  trailing: Switch(value: s.vib, onChanged: (v) { s.update(vib: v); if (v) buzz(false); }),
-                ),
-                SettingsItem(
-                  icon: Icons.lock_open_outlined, title: tr('رسالة عند فتح القفل'),
-                  subtitle: tr('يظهر ذكر عند كل فتح لقفل الشاشة'),
-                  trailing: Switch(value: s.unlockOn, onChanged: (v) async {
-                    s.update(unlockOn: v);
-                    await Future<void>.delayed(const Duration(milliseconds: 250));
-                    try { await syncService(s.p); } catch (_) {}
-                  }),
-                ),
-                if (s.unlockOn) ...[
-                  SettingsItem(
-                    icon: Icons.volume_up_outlined, title: tr('صوت الذكر'),
-                    subtitle: tr('قراءة الذكر بصوت عند ظهوره (يحتاج صوتاً عربياً في الجهاز)'),
-                    trailing: Switch(value: s.unlockSound, onChanged: (v) => s.update(unlockSound: v)),
-                  ),
-                  SettingsItem(
-                    icon: Icons.shuffle_outlined, title: tr('ذكر عشوائي'),
-                    subtitle: tr('يظهر ذكر مختلف من قائمتك في كل مرة'),
-                    trailing: Switch(value: s.unlockRandom, onChanged: (v) => s.update(unlockRandom: v)),
-                  ),
-                  if (!s.unlockRandom)
-                    SettingsItem(
-                      icon: Icons.edit_note_outlined, title: tr('الذكر المحدد'),
-                      subtitle: _unlockLabel(s),
-                      onTap: () => _pickUnlockDhikr(context, s),
-                    ),
-                  SettingsItem(
-                    icon: Icons.play_circle_outline, title: tr('تجربة الآن'),
-                    subtitle: tr('اعرض الرسالة فوراً للتأكد من عملها'),
-                    onTap: () async {
-                      final e = await showUnlockDhikr(force: true);
-                      if (e != null && context.mounted) snack(context, e);
-                    },
-                    showDivider: false,
-                  ),
-                ],
-              ]),
+              SettingsItem(
+                icon: Icons.notifications_active_outlined, title: tr('التفاعل والتنبيهات'),
+                subtitle: tr('إدارة الاهتزاز ورسائل القفل'),
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => InteractionPage(s: s))),
+              ),
 
-              // المجموعة 3: مميزات إضافية
-              const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('مميزات إضافية', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
-              SettingsGroup(children: [
-                SettingsItem(
-                  icon: Icons.bubble_chart_outlined, title: tr('زر التسبيح العائم'),
-                  subtitle: tr('منبثقة تظهر فوق التطبيقات الأخرى'),
-                  trailing: const _FloatTile(),
-                ),
-                SettingsItem(
-                  icon: Icons.backup_outlined, title: tr('النسخ الاحتياطي والاسترداد'),
-                  subtitle: tr('نسخ يدوي وتلقائي إلى مجلد تختاره'),
-                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BackupPage(s: s))),
-                  showDivider: false,
-                ),
-              ]),
+              SettingsItem(
+                icon: Icons.star_outlined, title: tr('مميزات إضافية'),
+                subtitle: tr('الزر العائم والنسخ الاحتياطي'),
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => FeaturesPage(s: s))),
+              ),
 
-              // المجموعة 4: حول ومساعدة
-              const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('حول ومساعدة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
-              SettingsGroup(children: [
-                SettingsItem(
-                  icon: Icons.menu_book_outlined, title: tr('دليل المستخدم'),
-                  subtitle: tr('شرح طريقة استخدام المميزات'),
-                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const GuidePage())),
-                ),
-                SettingsItem(
-                  icon: Icons.info_outline, title: tr('حول التطبيق'),
-                  subtitle: tr('الإصدار: {0}', [appVersion]),
-                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AboutPage())),
-                  showDivider: false,
-                ),
-              ]),
+              SettingsItem(
+                icon: Icons.help_outline, title: tr('حول ومساعدة'),
+                subtitle: tr('دليل الاستخدام ومعلومات التطبيق'),
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const GuideAndAboutPage())),
+                showDivider: false,
+              ),
               const SizedBox(height: 24),
             ]),
           ),
@@ -999,9 +1041,9 @@ class SettingsPage extends StatelessWidget {
       );
 }
 
-// ───────────── الصفحات المساعدة ─────────────
-class GuidePage extends StatelessWidget {
-  const GuidePage({super.key});
+// ───────────── صفحة موحدة للدليل وحول التطبيق ─────────────
+class GuideAndAboutPage extends StatelessWidget {
+  const GuideAndAboutPage({super.key});
 
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -1022,48 +1064,55 @@ class GuidePage extends StatelessWidget {
             ]),
           ),
         );
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('دليل المستخدم'))),
-      body: ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
-        item(Icons.touch_app, tr('التسبيح الأساسي'), tr('اضغط على الدائرة الوسطى لزيادة العداد. عند اكتمال الهدف يصدر اهتزاز قوي ورسالة.')),
-        item(Icons.bubble_chart, tr('الزر العائم (Floating Button)'), tr('فعّل زراً عائماً يظهر فوق جميع التطبيقات.\n• ضغطة قصيرة: تسبيح سريع.\n• ضغطة مطولة: تفتح قائمة لتغيير الذكر.')),
-        item(Icons.lock_open, tr('رسالة عند فتح القفل'), tr('من الإعدادات فعّل ميزة تعرض ذكراً عشوائياً أو محدداً كلما فتحت قفل هاتفك، لتذكيرك بالذكر.')),
-        item(Icons.backup, tr('النسخ الاحتياطي'), tr('احفظ بياناتك بأمان: انسخ يدوياً أو تلقائياً (يومياً) إلى مجلد تختاره، واستعدها عند الحاجة.')),
-        item(Icons.edit_note, tr('تخصيص الأذكار'), tr('اضغط على بطاقة الذكر الحالي لإدارة القائمة: أضف أذكاراً جديدة وحدد أهدافها واحذف ما لا تريده.')),
-        item(Icons.palette_outlined, tr('المظهر واللغة'), tr('اختر الوضع الفاتح أو الداكن أو AMOLED أو الأزرق الفاتح، والعربية أو الإنجليزية. يتزامن المظهر مع الزر العائم.')),
-      ]),
-    );
-  }
-}
-
-class AboutPage extends StatelessWidget {
-  const AboutPage({super.key});
-  @override Widget build(BuildContext context) {
-    final tt = Theme.of(context).textTheme, cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('حول التطبيق'))),
-      body: Center(
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.favorite_rounded, size: 64, color: cs.primary),
-          const SizedBox(height: 16),
-          Text(appName, style: tt.headlineSmall),
-          const SizedBox(height: 8),
-          Text(tr('الإصدار: {0}', [appVersion]), style: tt.titleMedium),
-          const SizedBox(height: 8),
-          Text(tr('تطوير بواسطة: {0}', [developerName]), style: tt.bodyLarge),
-          const SizedBox(height: 20),
-          FilledButton.tonalIcon(
-            onPressed: () async {
-              await Clipboard.setData(const ClipboardData(text: accountsLink));
-              if (context.mounted) snack(context, tr('تم نسخ الرابط'));
-            },
-            icon: const Icon(Icons.link), label: Text(tr('حساباتي')),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(tr('حول ومساعدة')),
+          bottom: TabBar(
+            tabs: [
+              Tab(text: tr('دليل المستخدم')),
+              Tab(text: tr('حول التطبيق')),
+            ],
           ),
-          const SizedBox(height: 8),
-          SelectableText(accountsShort, textDirection: TextDirection.ltr, style: tt.bodySmall?.copyWith(color: cs.primary)),
-          const SizedBox(height: 32),
-          Text(tr('جميع الحقوق محفوظة © 2026'), style: tt.bodySmall),
-        ]),
+        ),
+        body: TabBarView(
+          children: [
+            // تاب الدليل
+            ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
+              item(Icons.touch_app, tr('التسبيح الأساسي'), tr('اضغط على الدائرة الوسطى لزيادة العداد. عند اكتمال الهدف يصدر اهتزاز قوي ورسالة.')),
+              item(Icons.bubble_chart, tr('الزر العائم (Floating Button)'), tr('فعّل زراً عائماً يظهر فوق جميع التطبيقات.\n• ضغطة قصيرة: تسبيح سريع.\n• ضغطة مطولة: تفتح قائمة لتغيير الذكر.')),
+              item(Icons.lock_open, tr('رسالة عند فتح القفل'), tr('من الإعدادات فعّل ميزة تعرض ذكراً عشوائياً أو محدداً كلما فتحت قفل هاتفك، لتذكيرك بالذكر.')),
+              item(Icons.backup, tr('النسخ الاحتياطي'), tr('احفظ بياناتك بأمان: انسخ يدوياً أو تلقائياً (يومياً) إلى مجلد تختاره، واستعدها عند الحاجة.')),
+              item(Icons.edit_note, tr('تخصيص الأذكار'), tr('اضغط على بطاقة الذكر الحالي لإدارة القائمة: أضف أذكاراً جديدة وحدد أهدافها واحذف ما لا تريده.')),
+              item(Icons.palette_outlined, tr('المظهر واللغة'), tr('اختر الوضع الفاتح أو الداكن أو AMOLED أو الأزرق الفاتح، والعربية أو الإنجليزية. يتزامن المظهر مع الزر العائم.')),
+            ]),
+            // تاب حول التطبيق
+            Center(
+              child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.favorite_rounded, size: 64, color: cs.primary),
+                const SizedBox(height: 16),
+                Text(appName, style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 8),
+                Text(tr('الإصدار: {0}', [appVersion]), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                Text(tr('تطوير بواسطة: {0}', [developerName]), style: Theme.of(context).textTheme.bodyLarge),
+                const SizedBox(height: 20),
+                FilledButton.tonalIcon(
+                  onPressed: () async {
+                    await Clipboard.setData(const ClipboardData(text: accountsLink));
+                    if (context.mounted) snack(context, tr('تم نسخ الرابط'));
+                  },
+                  icon: const Icon(Icons.link), label: Text(tr('حساباتي')),
+                ),
+                const SizedBox(height: 8),
+                SelectableText(accountsShort, textDirection: TextDirection.ltr, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.primary)),
+                const SizedBox(height: 32),
+                Text(tr('جميع الحقوق محفوظة © 2026'), style: Theme.of(context).textTheme.bodySmall),
+              ]),
+            ),
+          ],
+        ),
       ),
     );
   }
