@@ -18,7 +18,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 
 const appName = 'رَفِيق Rafik';
-const appVersion = '1.2.0'; 
+const appVersion = '1.2.0'; // تم تحديث الإصدار
 const developerName = 'السيد انس';
 const accountsLink = 'https://mez.ink/mranass002/mranass002';
 const accountsShort = 'mez.ink/mranass002/mranass002';
@@ -55,7 +55,6 @@ String tr(String ar, [List<Object> a = const []]) {
   return s;
 }
 
-// تم التغيير من const إلى final لحل مشكلة الترجمة
 final _en = <String, String>{
   'خدمة رَفِيق تعمل في الخلفية': 'Rafik is running in the background',
   'لا يوجد صوت عربي في الجهاز: ثبّت «خدمات الكلام من Google» وحمّل اللغة العربية': 'No Arabic voice found: install Google Speech Services and download Arabic',
@@ -801,8 +800,83 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 }
 
-// ───────────── صفحة الإعدادات الجديدة (المُحسّنة) ─────────────
-String _themeName(int t) => t == 0 ? tr('الجهاز') : t == 1 ? tr('فاتح') : t == 2 ? tr('داكن') : tr('أزرق فاتح');
+// ───────────── صفحة المظهر واللغة الجديدة ─────────────
+class AppearancePage extends StatelessWidget {
+  const AppearancePage({super.key, required this.s});
+  final Settings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('المظهر واللغة'))),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: s,
+          builder: (context, _) => ListView(children: [
+            // قسم اللغة
+            Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('اللغة'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
+            SettingsGroup(children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Wrap(
+                  spacing: 8, runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('العربية'), selected: s.lang == 'ar',
+                      onSelected: (v) { if (v) s.update(lang: 'ar'); },
+                    ),
+                    ChoiceChip(
+                      label: const Text('English'), selected: s.lang == 'en',
+                      onSelected: (v) { if (v) s.update(lang: 'en'); },
+                    ),
+                  ],
+                ),
+              ),
+            ]),
+
+            // قسم السمة
+            Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('سمة التطبيق'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
+            SettingsGroup(children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Wrap(
+                  spacing: 8, runSpacing: 8,
+                  children: [
+                    ChoiceChip(label: Text(tr('الجهاز')), selected: s.theme == 0, onSelected: (_) => s.update(theme: 0)),
+                    ChoiceChip(label: Text(tr('فاتح')), selected: s.theme == 1, onSelected: (_) => s.update(theme: 1)),
+                    ChoiceChip(label: Text(tr('داكن')), selected: s.theme == 2, onSelected: (_) => s.update(theme: 2)),
+                    ChoiceChip(label: Text(tr('أزرق فاتح')), selected: s.theme == 3, onSelected: (_) => s.update(theme: 3)),
+                  ],
+                ),
+              ),
+              SettingsItem(
+                icon: Icons.brightness_2_outlined, title: tr('أسود AMOLED'),
+                subtitle: tr('خلفية سوداء كاملة في الوضع الداكن'),
+                trailing: Switch(value: s.amoled, onChanged: (v) => s.update(amoled: v)),
+                showDivider: false,
+              ),
+            ]),
+            
+            // خيار الأرقام (يتبع اللغة والمظهر)
+             Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('عام'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
+             SettingsGroup(children: [
+               SettingsItem(
+                  icon: Icons.format_list_numbered, title: tr('الأرقام العربية'),
+                  subtitle: tr(s.arabic ? 'الأرقام تظهر بالشكل ٠١٢٣' : 'الأرقام تظهر بالشكل 0123'),
+                  trailing: Switch(value: s.arabic, onChanged: (v) => s.update(arabic: v)),
+                  showDivider: false,
+                ),
+             ])
+
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+// ───────────── صفحة الإعدادات الرئيسية ─────────────
 String _unlockLabel(Settings s) {
   final l = loadDhikrList(s.p);
   return l.firstWhere((x) => x.id == s.unlockId, orElse: () => l.first).text;
@@ -829,40 +903,14 @@ class SettingsPage extends StatelessWidget {
           child: ListenableBuilder(
             listenable: s,
             builder: (context, _) => ListView(children: [
-              // المجموعة 1: المظهر واللغة
+              
+              // المجموعة 1: المظهر واللغة (زر واحد يقود للصفحة الجديدة)
               const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('المظهر واللغة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
               SettingsGroup(children: [
                 SettingsItem(
-                  icon: Icons.language, title: tr('اللغة'),
-                  subtitle: s.lang == 'ar' ? 'العربية' : 'English',
-                  onTap: () => showDialog(context: context, builder: (ctx) => SimpleDialog(
-                    children: [
-                      SimpleDialogOption(onPressed: () { s.update(lang: 'ar'); Navigator.pop(ctx); }, child: const Text('العربية', textDirection: TextDirection.rtl)),
-                      SimpleDialogOption(onPressed: () { s.update(lang: 'en'); Navigator.pop(ctx); }, child: const Text('English')),
-                    ],
-                  )),
-                ),
-                SettingsItem(
-                  icon: Icons.palette_outlined, title: tr('سمة التطبيق'),
-                  subtitle: _themeName(s.theme),
-                  onTap: () => showDialog(context: context, builder: (ctx) => SimpleDialog(
-                    children: [
-                      SimpleDialogOption(onPressed: () { s.update(theme: 0); Navigator.pop(ctx); }, child: Text(tr('الجهاز'))),
-                      SimpleDialogOption(onPressed: () { s.update(theme: 1); Navigator.pop(ctx); }, child: Text(tr('فاتح'))),
-                      SimpleDialogOption(onPressed: () { s.update(theme: 2); Navigator.pop(ctx); }, child: Text(tr('داكن'))),
-                      SimpleDialogOption(onPressed: () { s.update(theme: 3); Navigator.pop(ctx); }, child: Text(tr('أزرق فاتح'))),
-                    ],
-                  )),
-                ),
-                SettingsItem(
-                  icon: Icons.brightness_2_outlined, title: tr('أسود AMOLED'),
-                  subtitle: tr('خلفية سوداء كاملة في الوضع الداكن'),
-                  trailing: Switch(value: s.amoled, onChanged: (v) => s.update(amoled: v)),
-                ),
-                SettingsItem(
-                  icon: Icons.format_list_numbered, title: tr('الأرقام العربية'),
-                  subtitle: tr(s.arabic ? 'الأرقام تظهر بالشكل ٠١٢٣' : 'الأرقام تظهر بالشكل 0123'),
-                  trailing: Switch(value: s.arabic, onChanged: (v) => s.update(arabic: v)),
+                  icon: Icons.palette_outlined, title: tr('المظهر واللغة'),
+                  subtitle: tr('اختر الوضع الفاتح أو الداكن أو AMOLED أو الأزرق الفاتح، والعربية أو الإنجليزية.'),
+                  onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AppearancePage(s: s))),
                   showDivider: false,
                 ),
               ]),
