@@ -1,7 +1,7 @@
 name: rafik
 description: تطبيق رَفِيق - رفيقك للذكر
 publish_to: none
-version: 1.2.0+2
+version: 1.0.1+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
