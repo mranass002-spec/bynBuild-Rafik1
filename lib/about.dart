@@ -2,7 +2,7 @@
 
 const String developedByLabel = 'تطوير بواسطة';
 const String developerName = 'السيد انس';
-const String appVersion = '1.0.1';
+const String appVersion = '1.3.0';
 
 class AboutLink {
   const AboutLink(this.title, this.url, [this.icon = Icons.link]);
