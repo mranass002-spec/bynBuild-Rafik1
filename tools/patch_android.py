@@ -19,9 +19,12 @@ svc = '''        <service android:name="flutter.overlay.window.flutter_overlay_w
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="dhikr message on unlock"/>
         </service>
     </application>'''
+
 s = re.sub(r'android:label="[^"]*"', 'android:label="رَفِيق Rafik"', s, count=1)
-s = s.replace('<application', perms + '    <application', 1)
+s = re.sub(r'\s*android:extractNativeLibs="[^"]*"', '', s)
+s = s.replace('<application', perms + '    <application android:extractNativeLibs="true"', 1)
 s = s.replace('</application>', svc, 1)
+
 if '<queries>' in s:
     s = s.replace('<queries>', '<queries>\n        ' + tts, 1)
 else:
@@ -33,7 +36,36 @@ t = open(g, encoding='utf-8').read()
 t2 = re.sub(r'minSdk(Version)?\s*=?\s*flutter\.minSdkVersion', 'minSdk = 24', t)
 if t2 == t:
     print('WARNING: minSdk pattern not found')
+
+# 1. حذف ملفات المحاكيات + الإبقاء على العربية والإنجليزية فقط
+if 'abiFilters' not in t2:
+    default_extra = '''defaultConfig {
+        resConfigs "ar", "en"
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
+'''
+    t2 = re.sub(r'defaultConfig\s*\{', default_extra, t2, count=1)
+    print('ABI filters and resConfigs added')
+
+# 2. تفعيل ضغط الكود وحذف الموارد غير المستخدمة لتقليل حجم التطبيق
+shrink_block = '''        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+'''
+if 'minifyEnabled' not in t2:
+    t2 = re.sub(r'release\s*\{', shrink_block, t2, count=1)
+    print('Code shrinking enabled')
+
 open(g, 'w', encoding='utf-8').write(t2)
+
+# إنشاء قواعد حماية لخدمات الخلفية والزر العائم من الحذف أثناء الضغط
+proguard_path = 'android/app/proguard-rules.pro'
+with open(proguard_path, 'w', encoding='utf-8') as pf:
+    pf.write('-keep class id.flutter.flutter_background_service.** { *; }\n')
+    pf.write('-keep class flutter.overlay.window.** { *; }\n')
+print('proguard rules written')
 
 b = 'android/build.gradle'
 if os.path.exists(b):
