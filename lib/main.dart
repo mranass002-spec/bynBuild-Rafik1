@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show DartPluginRegistrant, PlatformDispatcher;
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 
 const appName = 'رَفِيق Rafik';
-const appVersion = '1.2.0'; 
+const appVersion = '1.3.0';
 const developerName = 'السيد انس';
 const accountsLink = 'https://mez.ink/mranass002/mranass002';
 const accountsShort = 'mez.ink/mranass002/mranass002';
@@ -41,6 +40,7 @@ Future<void> main() async {
     await syncService(prefs);
   } catch (_) {}
   unawaited(checkAutoBackup());
+  unawaited(cleanupTrash(prefs));
   runApp(App(prefs: prefs));
 }
 
@@ -56,13 +56,10 @@ String tr(String ar, [List<Object> a = const []]) {
 }
 
 final _en = <String, String>{
-  // Service & System
   'خدمة رَفِيق تعمل في الخلفية': 'Rafik is running in the background',
   'لا يوجد صوت عربي في الجهاز: ثبّت «خدمات الكلام من Google» وحمّل اللغة العربية': 'No Arabic voice found: install Google Speech Services and download Arabic',
   'فشل في تشغيل الصوت': 'Failed to play the audio',
   'خطأ في محرك الصوت: {0}': 'Speech engine error: {0}',
-  
-  // Main UI
   'الأذكار': 'Dhikr list',
   'الذكر الحالي': 'Current dhikr',
   'من {0}': 'of {0}',
@@ -70,8 +67,6 @@ final _en = <String, String>{
   'الهدف': 'Target',
   'المجموع': 'Total',
   'الإعدادات': 'Settings',
-  
-  // Actions
   'إضافة': 'Add',
   'حذف': 'Delete',
   'تراجع': 'Undo',
@@ -81,18 +76,69 @@ final _en = <String, String>{
   'سيتم تصفير العدد والدورات للذكر الحالي.': 'The count and rounds of the current dhikr will be reset.',
   'إلغاء': 'Cancel',
   'أتممت {0} — تقبّل الله': 'Completed {0} — may Allah accept',
-  
-  // Settings Categories (Main Page)
+  'الأذكار والأدعية': 'Adhkar & Duas',
+  'المجموعات': 'Groups',
+  'مجموعة جديدة': 'New Group',
+  'اسم المجموعة': 'Group Name',
+  'أدخل اسم المجموعة': 'Enter group name',
+  'لا توجد مجموعات بعد': 'No groups yet',
+  'اضغط + لإنشاء مجموعة جديدة': 'Tap + to create a new group',
+  'هل تريد حذف هذه المجموعة؟': 'Delete this group?',
+  'هل تريد حذف «{0}»؟': 'Delete "{0}"?',
+  'تعديل المجموعة': 'Edit Group',
+  'إضافة ذكر للمجموعة': 'Add Dhikr to Group',
+  'عدد التسبيحات': 'Count Target',
+  'تم إعادة تعيين العداد': 'Counter reset',
+  'تصفير العدادات': 'Reset all counters',
+  'سيتم تصفير جميع العدادات في هذه المجموعة.': 'All counters in this group will be reset.',
+  'سيتم تصفير العداد لهذا الذكر.': 'This dhikr counter will be reset.',
+  'ذكر': 'Dhikr',
+  'دعاء': 'Dua',
+  'عنوان': 'Title',
+  'نص': 'Text',
+  'املأ العنوان والنص': 'Fill in the title and text',
+  'تعديل': 'Edit',
+  'حفظ': 'Save',
+  'نسخ': 'Copy',
+  'تم النسخ': 'Copied',
+  'أذكار': 'Adhkar',
+  'أدعية': 'Duas',
+  'الكل': 'All',
+  'لا يوجد أذكار في هذه المجموعة': 'No dhikr in this group',
+  'لا يوجد شيء هنا بعد': 'Nothing here yet',
+  'أضف ذكراً': 'Add a dhikr',
+  'عدد': 'Count',
+  'إتمام': 'Complete',
+  'اضغط للعد': 'Tap to count',
+  'المهملات': 'Trash',
+  'سلة المهملات': 'Trash bin',
+  'العناصر المحذوفة': 'Deleted items',
+  'عناصر محذوفة': 'deleted items',
+  'لا توجد عناصر في المهملات': 'Nothing in trash',
+  'لا توجد عناصر': 'No items',
+  'استعادة': 'Restore',
+  'استعادة الكل': 'Restore all',
+  'تم استعادة الكل': 'All restored',
+  'حذف نهائي': 'Permanent delete',
+  'هل تريد حذف هذا العنصر نهائياً؟': 'Permanently delete this item?',
+  'تم الحذف نهائياً': 'Permanently deleted',
+  'تم الاستعادة': 'Restored',
+  'تفريغ المهملات': 'Empty trash',
+  'تفريغ': 'Empty',
+  'تم تفريغ المهملات': 'Trash emptied',
+  'هل تريد تفريغ سلة المهملات؟': 'Empty the trash bin?',
+  'سيتم حذف {0} عنصر نهائياً': '{0} items will be permanently deleted',
+  'حذف تلقائي بعد 30 يوم': 'Auto-delete after 30 days',
+  'تم نقله للمهملات': 'Moved to trash',
+  'تصفير عدّاد': 'Counter reset',
   'المظهر واللغة': 'Appearance & Language',
   'اختر السمة واللغة المفضلة': 'Choose preferred theme and language',
   'التفاعل والتنبيهات': 'Interaction & Alerts',
   'إدارة الاهتزاز ورسائل القفل': 'Manage vibration and lock screen messages',
   'مميزات إضافية': 'Extra Features',
-  'الزر العائم والنسخ الاحتياطي': 'Floating button and backup',
+  'الزر العائم والنسخ الاحتياطي والمهملات': 'Floating button, backup and trash',
   'حول ومساعدة': 'About & Help',
   'دليل الاستخدام ومعلومات التطبيق': 'User guide and app info',
-
-  // Appearance Page
   'اللغة': 'Language',
   'سمة التطبيق': 'App Theme',
   'عام': 'General',
@@ -105,12 +151,9 @@ final _en = <String, String>{
   'الأرقام العربية': 'Arabic numerals',
   'الأرقام تظهر بالشكل ٠١٢٣': 'Numbers are shown as ٠١٢٣',
   'الأرقام تظهر بالشكل 0123': 'Numbers are shown as 0123',
-
-  // Interaction Page
   'الاهتزاز': 'Vibration',
   'اهتزاز عند كل تسبيحة، واهتزاز أقوى عند إتمام الدورة': 'Vibrate on every count, stronger when a round completes',
   'رسالة عند فتح القفل': 'Message on unlock',
-  'تفعيل الرسالة': 'Enable message',
   'يظهر ذكر عند كل فتح لقفل الشاشة': 'Shows a dhikr every time you unlock the screen',
   'صوت الذكر': 'Dhikr audio',
   'قراءة الذكر بصوت عند ظهوره (يحتاج صوتاً عربياً في الجهاز)': 'Reads the dhikr aloud (needs an Arabic voice on the device)',
@@ -120,14 +163,10 @@ final _en = <String, String>{
   'اختر الذكر': 'Choose dhikr',
   'تجربة الآن': 'Try now',
   'اعرض الرسالة فوراً للتأكد من عملها': 'Show the message now to check it works',
-
-  // Extra Features Page
   'زر التسبيح العائم': 'Floating tasbih button',
   'منبثقة تظهر فوق التطبيقات الأخرى': 'A pop-up shown over other apps',
   'النسخ الاحتياطي والاسترداد': 'Backup & restore',
   'نسخ يدوي وتلقائي إلى مجلد تختاره': 'Manual and automatic backup to a folder you choose',
-  
-  // Backup Page specific
   'لا يوجد مجلد': 'No folder selected',
   'تعذرت الكتابة في المجلد، تحقق من صلاحية الوصول إلى الملفات': 'Could not write to the folder; check file access permission',
   'مجلد النسخ الاحتياطي': 'Backup folder',
@@ -151,8 +190,6 @@ final _en = <String, String>{
   'النسخ التلقائي يعمل عبر خدمة خلفية، وقد يتأخر قليلاً إن كان الهاتف في وضع السكون، ويُنفَّذ عند أول فتح للقفل أو للتطبيق.': 'Automatic backup runs through a background service. It may be delayed while the phone sleeps and runs at the next unlock or app open.',
   'فعّل للتطبيق صلاحية «الوصول إلى كل الملفات» من إعدادات الجهاز ثم أعد المحاولة': 'Enable "All files access" for the app in device settings, then try again',
   'لا يمكن الكتابة في هذا المجلد، اختر مجلداً آخر': 'Cannot write to this folder; choose another one',
-
-  // About & Guide
   'دليل المستخدم': 'User guide',
   'شرح طريقة استخدام المميزات': 'How to use the features',
   'حول التطبيق': 'About',
@@ -165,13 +202,13 @@ final _en = <String, String>{
   'تخصيص الأذكار': 'Customize dhikr',
   'اضغط على بطاقة الذكر الحالي لإدارة القائمة: أضف أذكاراً جديدة وحدد أهدافها واحذف ما لا تريده.': 'Tap the current dhikr card to manage the list: add new dhikr, set targets, and delete what you do not need.',
   'اختر الوضع الفاتح أو الداكن أو AMOLED أو الأزرق الفاتح، والعربية أو الإنجليزية. يتزامن المظهر مع الزر العائم.': 'Choose light, dark, AMOLED or light blue, and Arabic or English. The theme also applies to the floating button.',
+  'أنشئ مجموعات (مثل أذكار الصباح) وأضف الأذكار والأدعية لكل مجموعة مع عدّاد مستقل. اضغط على النص أو زر (عدد) للعد.': 'Create groups (like Morning Adhkar) and add adhkar/duas to each group with an independent counter. Tap the text or the (Count) button to count.',
+  'كل ما تحذفه أو تصفره ينتقل إلى سلة المهملات. استعده أو احذفه نهائياً، ويُحذف تلقائياً بعد 30 يوماً.': 'Everything you delete or reset goes to the trash bin. Restore it or delete it permanently; it auto-deletes after 30 days.',
   'الإصدار: {0}': 'Version: {0}',
   'تطوير بواسطة: {0}': 'Developed by: {0}',
   'حساباتي': 'My accounts',
   'تم نسخ الرابط': 'Link copied',
   'جميع الحقوق محفوظة © 2026': 'All rights reserved © 2026',
-  
-  // Floating Button & Misc
   'تم إيقاف الزر العائم': 'Floating button stopped',
   'فعّل صلاحية "الظهور فوق التطبيقات" ثم أعد المحاولة': 'Enable the "Display over other apps" permission and try again',
   'الزر العائم يعمل': 'Floating button is running',
@@ -183,6 +220,15 @@ final _en = <String, String>{
   'عدد التسبيحات (الهدف)': 'Count (target)',
   'اكتب نص الذكر': 'Enter the dhikr text',
   'العدد من 1 إلى 100000': 'Number must be 1 to 100000',
+  'إيقاف الاهتزاز': 'Turn vibration off',
+  'تشغيل الاهتزاز': 'Turn vibration on',
+  'الزر العائم': 'Floating button',
+  'استرداد': 'Restore',
+  'مجموعة': 'Group',
+  'عنصر': 'Item',
+  'نوع': 'Type',
+  'تاريخ الحذف': 'Deleted at',
+  'أيام متبقية': 'Days left',
 };
 
 // ───────────── أدوات عامة ─────────────
@@ -194,7 +240,6 @@ String _p2(int v) => v.toString().padLeft(2, '0');
 void snack(BuildContext c, String t) => ScaffoldMessenger.of(c)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(t)));
 int beadsFor(int target) => target <= 40 ? math.max(target, 6) : 33;
 int compactFor(double shortestDp) => (shortestDp * 0.36).clamp(110.0, 170.0).round();
-
 Future<bool> confirm(BuildContext c, String title, String body, String ok) async =>
     await showDialog<bool>(
       context: c,
@@ -203,7 +248,6 @@ Future<bool> confirm(BuildContext c, String title, String body, String ok) async
         FilledButton(onPressed: () => Navigator.pop(x, true), child: Text(ok)),
       ]),
     ) ?? false;
-
 bool? _hasVib;
 Future<void> buzz(bool strong) async {
   try {
@@ -224,8 +268,8 @@ class Dhikr {
   int count, rounds;
   Map<String, dynamic> toJson() => {'id': id, 'text': text, 'target': target, 'count': count, 'rounds': rounds};
   factory Dhikr.fromJson(Map<String, dynamic> j) => Dhikr(
-        id: j['id'] as String, text: j['text'] as String, target: j['target'] as int,
-        count: j['count'] as int, rounds: j['rounds'] as int);
+      id: j['id'] as String, text: j['text'] as String, target: j['target'] as int,
+      count: j['count'] as int, rounds: j['rounds'] as int);
 }
 
 List<Dhikr> defaults() {
@@ -252,7 +296,6 @@ class Settings extends ChangeNotifier {
   late String lang;
   late bool amoled, arabic, vib, unlockOn, unlockSound, unlockRandom;
   String? unlockId;
-
   void _read() {
     theme = (p.getInt('theme') ?? 0).clamp(0, 3);
     lang = p.getString('lang') ?? defaultLang();
@@ -265,9 +308,7 @@ class Settings extends ChangeNotifier {
     unlockRandom = p.getBool('u_rand') ?? true;
     unlockId = p.getString('u_id');
   }
-
   void reloadFromPrefs() { _read(); notifyListeners(); }
-
   void update({int? theme, String? lang, bool? amoled, bool? arabic, bool? vib, bool? unlockOn, bool? unlockSound, bool? unlockRandom, String? unlockId}) {
     if (theme != null) { this.theme = theme; p.setInt('theme', theme); }
     if (lang != null) { this.lang = lang; _lang = lang; p.setString('lang', lang); }
@@ -280,6 +321,137 @@ class Settings extends ChangeNotifier {
     if (unlockId != null) { this.unlockId = unlockId; p.setString('u_id', unlockId); }
     notifyListeners();
   }
+}
+
+// ───────────── نماذج الأذكار الجديدة (المجموعات) ─────────────
+class ZikrItem {
+  ZikrItem({required this.id, required this.title, required this.text, required this.type, this.target = 33, this.count = 0, this.rounds = 0});
+  final String id;
+  final String title;
+  final String text;
+  final int type; // 0 = ذكر، 1 = دعاء
+  int target;
+  int count;
+  int rounds;
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'title': title, 'text': text, 'type': type,
+    'target': target, 'count': count, 'rounds': rounds,
+  };
+  factory ZikrItem.fromJson(Map<String, dynamic> j) => ZikrItem(
+    id: j['id'] as String,
+    title: j['title'] as String? ?? '',
+    text: j['text'] as String,
+    type: j['type'] as int? ?? 0,
+    target: j['target'] as int? ?? 33,
+    count: j['count'] as int? ?? 0,
+    rounds: j['rounds'] as int? ?? 0,
+  );
+}
+
+class DhikrGroup {
+  DhikrGroup({required this.id, required this.title, required this.icon, List<ZikrItem>? items})
+      : items = items ?? [];
+  final String id;
+  final String title;
+  final String icon;
+  final List<ZikrItem> items;
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'title': title, 'icon': icon,
+    'items': items.map((e) => e.toJson()).toList(),
+  };
+  factory DhikrGroup.fromJson(Map<String, dynamic> j) => DhikrGroup(
+    id: j['id'] as String,
+    title: j['title'] as String,
+    icon: j['icon'] as String? ?? 'menu_book',
+    items: (j['items'] as List? ?? []).map((e) => ZikrItem.fromJson(e as Map<String, dynamic>)).toList(),
+  );
+}
+
+// ───────────── سلة المهملات ─────────────
+class TrashItem {
+  TrashItem({
+    required this.id,
+    required this.type,
+    required this.data,
+    required this.deletedAt,
+    this.groupTitle,
+  });
+  final String id;
+  // 'group', 'zikr', 'counter_reset'  (داخل المجموعات)
+  // 'dhikr', 'dhikr_reset'            (الشاشة الرئيسية)
+  final String type;
+  final Map<String, dynamic> data;
+  final String deletedAt; // ISO8601
+  final String? groupTitle;
+
+  Map<String, dynamic> toJson() => {
+    'id': id, 'type': type, 'data': data, 'deletedAt': deletedAt, 'groupTitle': groupTitle,
+  };
+  factory TrashItem.fromJson(Map<String, dynamic> j) => TrashItem(
+    id: j['id'] as String,
+    type: j['type'] as String,
+    data: Map<String, dynamic>.from(j['data'] as Map),
+    deletedAt: j['deletedAt'] as String,
+    groupTitle: j['groupTitle'] as String?,
+  );
+
+  int get daysLeft {
+    final deleted = DateTime.tryParse(deletedAt);
+    if (deleted == null) return 30;
+    final expires = deleted.add(const Duration(days: 30));
+    return math.max(0, expires.difference(DateTime.now()).inDays);
+  }
+}
+
+List<TrashItem> loadTrash(SharedPreferences p) {
+  final raw = p.getString('trash');
+  if (raw == null) return [];
+  try {
+    return (jsonDecode(raw) as List).map((e) => TrashItem.fromJson(e as Map<String, dynamic>)).toList();
+  } catch (_) {
+    return [];
+  }
+}
+
+void saveTrash(SharedPreferences p, List<TrashItem> trash) {
+  p.setString('trash', jsonEncode(trash.map((e) => e.toJson()).toList()));
+}
+
+Future<void> cleanupTrash(SharedPreferences p) async {
+  final trash = loadTrash(p);
+  final now = DateTime.now();
+  trash.removeWhere((item) {
+    final deleted = DateTime.tryParse(item.deletedAt);
+    if (deleted == null) return false;
+    return now.difference(deleted).inDays >= 30;
+  });
+  saveTrash(p, trash);
+}
+
+void addToTrash(SharedPreferences p, TrashItem item) {
+  final trash = loadTrash(p);
+  trash.insert(0, item);
+  saveTrash(p, trash);
+}
+
+// الأذكار تبدأ فارغة — المستخدم يضيف ما يشاء
+List<DhikrGroup> defaultAdhkarGroups() => [];
+
+List<DhikrGroup> loadAdhkarGroups(SharedPreferences p) {
+  final raw = p.getString('adhkar_groups');
+  if (raw == null) return defaultAdhkarGroups();
+  try {
+    final l = (jsonDecode(raw) as List).map((e) => DhikrGroup.fromJson(e as Map<String, dynamic>)).toList();
+    return l.isEmpty ? defaultAdhkarGroups() : l;
+  } catch (_) {
+    return defaultAdhkarGroups();
+  }
+}
+
+void saveAdhkarGroups(SharedPreferences p, List<DhikrGroup> groups) {
+  p.setString('adhkar_groups', jsonEncode(groups.map((e) => e.toJson()).toList()));
 }
 
 // ───────────── مكونات واجهة الإعدادات الاحترافية ─────────────
@@ -307,12 +479,10 @@ class SettingsItem extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool showDivider;
-
   const SettingsItem({
     super.key, required this.icon, required this.title, this.subtitle,
     this.trailing, this.onTap, this.showDivider = true,
   });
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -340,7 +510,6 @@ class SettingsItem extends StatelessWidget {
 
 // ───────────── الخدمة الخلفية ─────────────
 bool _needSvc(SharedPreferences p) => (p.getBool('u_on') ?? false) || (p.getBool('b_auto') ?? false);
-
 Future<void> syncService(SharedPreferences p) async {
   final svc = FlutterBackgroundService();
   final running = await svc.isRunning();
@@ -366,7 +535,6 @@ Future<void> serviceMain(ServiceInstance service) async {
 }
 
 final _tts = FlutterTts();
-
 Future<String?> _speak(String text) async {
   String? lang;
   try {
@@ -412,8 +580,7 @@ Future<String?> showUnlockDhikr({bool force = false}) async {
 }
 
 // ───────────── النسخ الاحتياطي ─────────────
-const _bKeys = ['list', 'sel', 'total', 'theme', 'lang', 'amoled', 'arabic', 'vib', 'u_on', 'u_snd', 'u_rand', 'u_id'];
-
+const _bKeys = ['list', 'sel', 'total', 'theme', 'lang', 'amoled', 'arabic', 'vib', 'u_on', 'u_snd', 'u_rand', 'u_id', 'adhkar_groups', 'trash'];
 Future<String?> writeBackup(SharedPreferences p, {required bool auto}) async {
   final dir = p.getString('b_dir');
   if (dir == null || dir.isEmpty) return tr('لا يوجد مجلد');
@@ -468,7 +635,6 @@ Future<bool> ensureStoragePermission() async {
 
 // ───────────── الثيم والتطبيق ─────────────
 ThemeMode modeOf(int theme) => theme == 0 ? ThemeMode.system : theme == 2 ? ThemeMode.dark : ThemeMode.light;
-
 ThemeData buildTheme(Brightness b, bool amoled, {bool blue = false}) {
   var cs = ColorScheme.fromSeed(seedColor: blue ? const Color(0xFF3AA9E6) : primaryColor, brightness: b).copyWith(secondary: secondaryColor);
   final black = b == Brightness.dark && amoled;
@@ -500,15 +666,14 @@ ThemeData buildTheme(Brightness b, bool amoled, {bool blue = false}) {
 const _delegates = <LocalizationsDelegate<dynamic>>[
   GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
 ];
-
 Widget themedApp({required int theme, required bool amoled, required String lang, required Widget home}) => MaterialApp(
-      debugShowCheckedModeBanner: false, title: appName,
-      locale: Locale(lang), supportedLocales: const [Locale('ar'), Locale('en')],
-      localizationsDelegates: _delegates, themeMode: modeOf(theme),
-      theme: buildTheme(Brightness.light, amoled, blue: theme == 3),
-      darkTheme: buildTheme(Brightness.dark, amoled),
-      home: home,
-    );
+  debugShowCheckedModeBanner: false, title: appName,
+  locale: Locale(lang), supportedLocales: const [Locale('ar'), Locale('en')],
+  localizationsDelegates: _delegates, themeMode: modeOf(theme),
+  theme: buildTheme(Brightness.light, amoled, blue: theme == 3),
+  darkTheme: buildTheme(Brightness.dark, amoled),
+  home: home,
+);
 
 class App extends StatefulWidget {
   const App({super.key, required this.prefs});
@@ -520,9 +685,9 @@ class _AppState extends State<App> {
   late final Settings s = Settings(widget.prefs);
   @override void dispose() { s.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => ListenableBuilder(
-        listenable: s,
-        builder: (_, __) => themedApp(theme: s.theme, amoled: s.amoled, lang: s.lang, home: Home(prefs: widget.prefs, s: s)),
-      );
+    listenable: s,
+    builder: (_, __) => themedApp(theme: s.theme, amoled: s.amoled, lang: s.lang, home: Home(prefs: widget.prefs, s: s)),
+  );
 }
 
 // ───────────── الشاشة الرئيسية ─────────────
@@ -539,27 +704,23 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   int spin = 0;
   Timer? _timer;
   String? _key;
-
   Settings get s => widget.s;
   SharedPreferences get p => widget.prefs;
   Dhikr get d => list[sel];
   int get beads => beadsFor(d.target);
   String n(int v) => digits(v, s.arabic);
   String _snap() => '${p.getString('list')}|${p.getInt('sel')}|${p.getInt('total')}';
-
   @override void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _load();
     _start();
   }
-
   @override void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
   }
-
   void _start() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(milliseconds: 800), (_) async {
@@ -567,7 +728,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       if (_snap() != _key && mounted) setState(_load);
     });
   }
-
   @override void didChangeAppLifecycleState(AppLifecycleState st) async {
     if (st == AppLifecycleState.resumed) {
       await p.reload();
@@ -577,7 +737,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       _timer?.cancel();
     }
   }
-
   void _load() {
     list = loadDhikrList(p);
     sel = (p.getInt('sel') ?? 0).clamp(0, list.length - 1);
@@ -585,14 +744,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     spin = d.count % beads;
     _key = _snap();
   }
-
   void save() {
     p.setString('list', jsonEncode(list.map((e) => e.toJson()).toList()));
     p.setInt('sel', sel);
     p.setInt('total', total);
     _key = _snap();
   }
-
   void _tap() {
     var done = false;
     setState(() {
@@ -604,28 +761,40 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     save();
     if (done) snack(context, tr('أتممت {0} — تقبّل الله', [n(d.target)]));
   }
-
   void _undo() {
     if (d.count == 0) return;
     setState(() { d.count--; total = math.max(0, total - 1); spin--; if (spin < 0) spin += beads; });
     save();
   }
-
   Future<void> _reset() async {
     if (!await confirm(context, tr('تصفير العداد'), tr('سيتم تصفير العدد والدورات للذكر الحالي.'), tr('تصفير')) || !mounted) return;
-    setState(() { total = math.max(0, total - d.count - d.rounds * d.target); d.count = 0; d.rounds = 0; spin = 0; });
+    final delta = d.count + d.rounds * d.target;
+    if (d.count > 0 || d.rounds > 0) {
+      addToTrash(p, TrashItem(
+        id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
+        type: 'dhikr_reset',
+        data: {...d.toJson(), 'prevCount': d.count, 'prevRounds': d.rounds, 'prevTotalDelta': delta},
+        deletedAt: DateTime.now().toIso8601String(),
+      ));
+    }
+    setState(() { total = math.max(0, total - delta); d.count = 0; d.rounds = 0; spin = 0; });
     save();
+    if (mounted) snack(context, tr('تم نقله للمهملات'));
   }
-
   Future<void> _add() async {
     final r = await showDialog<Dhikr>(context: context, builder: (_) => const AddDialog());
     if (r == null || !mounted) return;
     setState(() { list.add(r); sel = list.length - 1; spin = 0; });
     save();
   }
-
   void _delete(int i, StateSetter setS) {
     if (list.length < 2) return;
+    addToTrash(p, TrashItem(
+      id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
+      type: 'dhikr',
+      data: list[i].toJson(),
+      deletedAt: DateTime.now().toIso8601String(),
+    ));
     setState(() {
       list.removeAt(i);
       if (i < sel) { sel--; } else if (sel >= list.length) { sel = list.length - 1; }
@@ -634,16 +803,13 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     setS(() {});
     save();
   }
-
   void _select(int i) { setState(() { sel = i; spin = d.count % beads; }); save(); }
-
   void _randomize() {
     if (list.length < 2) return;
     int i;
     do { i = math.Random().nextInt(list.length); } while (i == sel);
     _select(i);
   }
-
   void _openList() {
     showModalBottomSheet<void>(
       context: context, isScrollControlled: true, showDragHandle: true,
@@ -688,7 +854,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       }),
     );
   }
-
   Widget _stat(IconData icon, String label, String value) {
     final cs = Theme.of(context).colorScheme, tt = Theme.of(context).textTheme;
     return Expanded(
@@ -705,7 +870,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ),
     );
   }
-
   Widget _action(IconData icon, String label, VoidCallback onTap) {
     final cs = Theme.of(context).colorScheme;
     return Expanded(
@@ -722,7 +886,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ),
     );
   }
-
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme, tt = Theme.of(context).textTheme;
     final progress = d.target <= 0 ? 0.0 : (d.count / d.target).clamp(0.0, 1.0);
@@ -735,6 +898,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => SettingsPage(s: s))),
         ),
         actions: [
+          IconButton(
+            tooltip: tr('الأذكار والأدعية'), icon: const Icon(Icons.menu_book_outlined),
+            onPressed: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AdhkarPage(prefs: p))),
+          ),
           IconButton(
             tooltip: tr(s.vib ? 'إيقاف الاهتزاز' : 'تشغيل الاهتزاز'), icon: Icon(s.vib ? Icons.vibration : Icons.mobile_off_outlined),
             onPressed: () { s.update(vib: !s.vib); if (s.vib) buzz(false); },
@@ -817,13 +984,778 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 }
 
-// ───────────── الصفحات الفرعية للإعدادات (الهيكل الجديد) ─────────────
+// ───────────── صفحة المجموعات (الأذكار والأدعية) ─────────────
+class AdhkarPage extends StatefulWidget {
+  const AdhkarPage({super.key, required this.prefs});
+  final SharedPreferences prefs;
+  @override State<AdhkarPage> createState() => _AdhkarPageState();
+}
 
-// 1. صفحة المظهر واللغة
+class _AdhkarPageState extends State<AdhkarPage> {
+  late List<DhikrGroup> groups = loadAdhkarGroups(widget.prefs);
+
+  void _save() => saveAdhkarGroups(widget.prefs, groups);
+
+  IconData _iconFor(String name) {
+    const map = {
+      'wb_sunny': Icons.wb_sunny, 'nights_stay': Icons.nights_stay, 'bedtime': Icons.bedtime,
+      'mosque': Icons.mosque, 'favorite': Icons.favorite, 'menu_book': Icons.menu_book,
+      'star': Icons.star, 'book': Icons.book, 'self_improvement': Icons.self_improvement,
+      'workspace_premium': Icons.workspace_premium, 'local_fire_department': Icons.local_fire_department,
+      'wb_twilight': Icons.wb_twilight,
+    };
+    return map[name] ?? Icons.menu_book;
+  }
+
+  Future<void> _addGroup() async {
+    final r = await showDialog<String>(
+      context: context,
+      builder: (_) => const _GroupNameDialog(),
+    );
+    if (r == null || r.trim().isEmpty || !mounted) return;
+    final newGroup = DhikrGroup(
+      id: 'g_${DateTime.now().microsecondsSinceEpoch}',
+      title: r.trim(),
+      icon: 'menu_book',
+    );
+    setState(() => groups.insert(0, newGroup));
+    _save();
+  }
+
+  Future<void> _editGroup(DhikrGroup g) async {
+    final r = await showDialog<String>(
+      context: context,
+      builder: (_) => _GroupNameDialog(init: g.title),
+    );
+    if (r == null || r.trim().isEmpty || !mounted) return;
+    final idx = groups.indexWhere((e) => e.id == g.id);
+    if (idx < 0) return;
+    setState(() {
+      groups[idx] = DhikrGroup(
+        id: g.id, title: r.trim(), icon: g.icon, items: g.items,
+      );
+    });
+    _save();
+  }
+
+  Future<void> _deleteGroup(DhikrGroup g) async {
+    if (!await confirm(context, tr('حذف'), tr('هل تريد حذف «{0}»؟', [g.title]), tr('حذف')) || !mounted) return;
+    addToTrash(widget.prefs, TrashItem(
+      id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
+      type: 'group',
+      data: g.toJson(),
+      deletedAt: DateTime.now().toIso8601String(),
+    ));
+    setState(() => groups.removeWhere((e) => e.id == g.id));
+    _save();
+    if (mounted) snack(context, tr('تم نقله للمهملات'));
+  }
+
+  void _openGroup(DhikrGroup g) {
+    Navigator.push(context, MaterialPageRoute(
+      builder: (_) => GroupDetailPage(prefs: widget.prefs, group: g, onChanged: _save, allGroups: groups),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('الأذكار والأدعية'))),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _addGroup,
+        icon: const Icon(Icons.add),
+        label: Text(tr('مجموعة جديدة')),
+      ),
+      body: SafeArea(
+        child: groups.isEmpty
+            ? Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.folder_open, size: 72, color: cs.onSurfaceVariant.withOpacity(0.5)),
+                  const SizedBox(height: 12),
+                  Text(tr('لا توجد مجموعات بعد'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16)),
+                  const SizedBox(height: 6),
+                  Text(tr('اضغط + لإنشاء مجموعة جديدة'), style: TextStyle(color: cs.onSurfaceVariant.withOpacity(0.7), fontSize: 13)),
+                ]),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                itemCount: groups.length,
+                itemBuilder: (_, i) {
+                  final g = groups[i];
+                  final doneCount = g.items.where((e) => e.count >= e.target && e.target > 0).length;
+                  final totalCount = g.items.length;
+                  return Card.filled(
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _openGroup(g),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(children: [
+                          Container(
+                            width: 56, height: 56,
+                            decoration: BoxDecoration(
+                              color: cs.primaryContainer,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Icon(_iconFor(g.icon), color: cs.onPrimaryContainer, size: 28),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(g.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 4),
+                              Text(
+                                '$doneCount / $totalCount ${tr('إتمام')}',
+                                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                              ),
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: LinearProgressIndicator(
+                                  value: totalCount == 0 ? 0 : doneCount / totalCount,
+                                  minHeight: 4,
+                                ),
+                              ),
+                            ]),
+                          ),
+                          PopupMenuButton<String>(
+                            onSelected: (v) {
+                              if (v == 'e') _editGroup(g);
+                              else if (v == 'd') _deleteGroup(g);
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'e', child: Text(tr('تعديل'))),
+                              PopupMenuItem(value: 'd', child: Text(tr('حذف'))),
+                            ],
+                          ),
+                        ]),
+                      ),
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+// ───────────── حوار اسم المجموعة ─────────────
+class _GroupNameDialog extends StatefulWidget {
+  final String? init;
+  const _GroupNameDialog({this.init});
+  @override State<_GroupNameDialog> createState() => _GroupNameDialogState();
+}
+
+class _GroupNameDialogState extends State<_GroupNameDialog> {
+  late final _c = TextEditingController(text: widget.init);
+  @override void dispose() { _c.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) => AlertDialog(
+    title: Text(tr(widget.init == null ? 'مجموعة جديدة' : 'تعديل المجموعة')),
+    content: TextField(
+      controller: _c,
+      autofocus: true,
+      textDirection: TextDirection.rtl,
+      decoration: InputDecoration(labelText: tr('اسم المجموعة')),
+    ),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إلغاء'))),
+      FilledButton(
+        onPressed: () {
+          final t = _c.text.trim();
+          if (t.isEmpty) return;
+          Navigator.pop(context, t);
+        },
+        child: Text(tr('حفظ')),
+      ),
+    ],
+  );
+}
+
+// ───────────── صفحة تفاصيل المجموعة ─────────────
+class GroupDetailPage extends StatefulWidget {
+  final SharedPreferences prefs;
+  final DhikrGroup group;
+  final VoidCallback onChanged;
+  final List<DhikrGroup> allGroups;
+
+  const GroupDetailPage({
+    super.key,
+    required this.prefs,
+    required this.group,
+    required this.onChanged,
+    required this.allGroups,
+  });
+
+  @override State<GroupDetailPage> createState() => _GroupDetailPageState();
+}
+
+class _GroupDetailPageState extends State<GroupDetailPage> {
+  late DhikrGroup group;
+  int filter = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    group = widget.group;
+  }
+
+  void _save() {
+    final idx = widget.allGroups.indexWhere((e) => e.id == group.id);
+    if (idx >= 0) {
+      widget.allGroups[idx] = group;
+      saveAdhkarGroups(widget.prefs, widget.allGroups);
+      widget.onChanged();
+    }
+  }
+
+  List<ZikrItem> get shown =>
+      group.items.where((e) => filter < 0 || e.type == filter).toList();
+
+  Future<void> _addItem([ZikrItem? init]) async {
+    final r = await showDialog<ZikrItem>(
+      context: context,
+      builder: (_) => _ZikrItemDialog(init: init),
+    );
+    if (r == null || !mounted) return;
+    setState(() {
+      if (init == null) {
+        group.items.add(r);
+      } else {
+        final i = group.items.indexWhere((e) => e.id == init.id);
+        if (i >= 0) group.items[i] = r;
+      }
+    });
+    _save();
+  }
+
+  Future<void> _deleteItem(ZikrItem item) async {
+    if (!await confirm(context, tr('حذف'), tr('هل تريد حذف «{0}»؟', [item.title.isEmpty ? item.text : item.title]), tr('حذف')) || !mounted) return;
+    addToTrash(widget.prefs, TrashItem(
+      id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
+      type: 'zikr',
+      data: item.toJson(),
+      deletedAt: DateTime.now().toIso8601String(),
+      groupTitle: group.title,
+    ));
+    setState(() => group.items.removeWhere((e) => e.id == item.id));
+    _save();
+    if (mounted) snack(context, tr('تم نقله للمهملات'));
+  }
+
+  Future<void> _copy(ZikrItem z) async {
+    await Clipboard.setData(ClipboardData(text: z.text));
+    if (mounted) snack(context, tr('تم النسخ'));
+  }
+
+  void _increment(ZikrItem item) {
+    var done = false;
+    setState(() {
+      if (item.count < item.target) {
+        item.count++;
+      }
+      if (item.count >= item.target && item.target > 0) {
+        done = true;
+      }
+    });
+    buzz(done);
+    _save();
+    if (done) snack(context, tr('أتممت {0} — تقبّل الله', [digits(item.target, false)]));
+  }
+
+  Future<void> _resetItem(ZikrItem item) async {
+    if (!await confirm(context, tr('تصفير العداد'), tr('سيتم تصفير العداد لهذا الذكر.'), tr('تصفير')) || !mounted) return;
+    if (item.count > 0 || item.rounds > 0) {
+      addToTrash(widget.prefs, TrashItem(
+        id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
+        type: 'counter_reset',
+        data: {...item.toJson(), 'prevCount': item.count, 'prevRounds': item.rounds},
+        deletedAt: DateTime.now().toIso8601String(),
+        groupTitle: group.title,
+      ));
+    }
+    setState(() { item.count = 0; item.rounds = 0; });
+    _save();
+    snack(context, tr('تم نقله للمهملات'));
+  }
+
+  Future<void> _resetAll() async {
+    if (!await confirm(context, tr('تصفير العدادات'), tr('سيتم تصفير جميع العدادات في هذه المجموعة.'), tr('تصفير')) || !mounted) return;
+    for (final it in group.items) {
+      if (it.count > 0 || it.rounds > 0) {
+        addToTrash(widget.prefs, TrashItem(
+          id: 'trash_${DateTime.now().microsecondsSinceEpoch}_${it.id}',
+          type: 'counter_reset',
+          data: {...it.toJson(), 'prevCount': it.count, 'prevRounds': it.rounds},
+          deletedAt: DateTime.now().toIso8601String(),
+          groupTitle: group.title,
+        ));
+      }
+    }
+    setState(() {
+      for (final it in group.items) { it.count = 0; it.rounds = 0; }
+    });
+    _save();
+    snack(context, tr('تم نقله للمهملات'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final items = shown;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(group.title),
+        actions: [
+          IconButton(
+            tooltip: tr('تصفير العدادات'),
+            icon: const Icon(Icons.restart_alt),
+            onPressed: group.items.isEmpty ? null : _resetAll,
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _addItem(),
+        icon: const Icon(Icons.add),
+        label: Text(tr('إضافة')),
+      ),
+      body: SafeArea(
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Wrap(spacing: 8, children: [
+                ChoiceChip(label: Text(tr('الكل')), selected: filter == -1, onSelected: (_) => setState(() => filter = -1)),
+                ChoiceChip(label: Text(tr('أذكار')), selected: filter == 0, onSelected: (_) => setState(() => filter = 0)),
+                ChoiceChip(label: Text(tr('أدعية')), selected: filter == 1, onSelected: (_) => setState(() => filter = 1)),
+              ]),
+            ),
+          ),
+          Expanded(
+            child: items.isEmpty
+                ? Center(
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.library_books_outlined, size: 64, color: cs.onSurfaceVariant.withOpacity(0.5)),
+                      const SizedBox(height: 12),
+                      Text(tr('لا يوجد شيء هنا بعد'), style: TextStyle(color: cs.onSurfaceVariant)),
+                    ]),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) {
+                      final z = items[i];
+                      final progress = z.target <= 0 ? 0.0 : (z.count / z.target).clamp(0.0, 1.0);
+                      final isDone = z.target > 0 && z.count >= z.target;
+
+                      return Card.filled(
+                        color: isDone ? cs.primaryContainer.withOpacity(0.3) : null,
+                        margin: const EdgeInsets.symmetric(vertical: 5),
+                        child: Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 12),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [
+                              Icon(
+                                z.type == 1 ? Icons.volunteer_activism_outlined : Icons.auto_awesome,
+                                size: 18, color: cs.secondary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  z.title.isEmpty ? tr(z.type == 1 ? 'دعاء' : 'ذكر') : z.title,
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: tr('نسخ'),
+                                icon: const Icon(Icons.copy, size: 20),
+                                onPressed: () => _copy(z),
+                              ),
+                              PopupMenuButton<String>(
+                                onSelected: (v) {
+                                  if (v == 'e') _addItem(z);
+                                  else if (v == 'r') _resetItem(z);
+                                  else _deleteItem(z);
+                                },
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(value: 'e', child: Text(tr('تعديل'))),
+                                  PopupMenuItem(value: 'r', child: Text(tr('تصفير العداد'))),
+                                  PopupMenuItem(value: 'd', child: Text(tr('حذف'))),
+                                ],
+                              ),
+                            ]),
+
+                            InkWell(
+                              onTap: () => _increment(z),
+                              borderRadius: BorderRadius.circular(12),
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 8, top: 4),
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  child: SelectableText(
+                                    z.text,
+                                    textDirection: TextDirection.rtl,
+                                    textAlign: TextAlign.start,
+                                    style: TextStyle(
+                                      fontSize: 19,
+                                      height: 1.9,
+                                      color: isDone ? cs.onSurfaceVariant.withOpacity(0.6) : null,
+                                      decoration: isDone ? TextDecoration.lineThrough : null,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: LinearProgressIndicator(
+                                value: progress,
+                                minHeight: 6,
+                                backgroundColor: cs.surfaceContainerHighest,
+                                valueColor: AlwaysStoppedAnimation(isDone ? cs.tertiary : cs.primary),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(children: [
+                              Expanded(
+                                child: Text(
+                                  '${digits(z.count, false)} / ${digits(z.target, false)}',
+                                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                                ),
+                              ),
+                              if (isDone)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: cs.tertiaryContainer,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                                    Icon(Icons.check_circle, size: 14, color: cs.onTertiaryContainer),
+                                    const SizedBox(width: 4),
+                                    Text(tr('إتمام'), style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer, fontWeight: FontWeight.bold)),
+                                  ]),
+                                ),
+                              const SizedBox(width: 8),
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  minimumSize: const Size(0, 44),
+                                ),
+                                onPressed: () => _increment(z),
+                                icon: const Icon(Icons.add_circle, size: 22),
+                                label: Text(tr('عدد'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                              ),
+                            ]),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+// ───────────── حوار إضافة/تعديل ذكر داخل المجموعة ─────────────
+class _ZikrItemDialog extends StatefulWidget {
+  final ZikrItem? init;
+  const _ZikrItemDialog({this.init});
+  @override State<_ZikrItemDialog> createState() => _ZikrItemDialogState();
+}
+
+class _ZikrItemDialogState extends State<_ZikrItemDialog> {
+  late final _title = TextEditingController(text: widget.init?.title ?? '');
+  late final _text = TextEditingController(text: widget.init?.text ?? '');
+  late final _target = TextEditingController(text: '${widget.init?.target ?? 33}');
+  late int type = widget.init?.type ?? 0;
+  String? err;
+
+  @override void dispose() {
+    _title.dispose(); _text.dispose(); _target.dispose();
+    super.dispose();
+  }
+
+  void _ok() {
+    final t = _title.text.trim();
+    final x = _text.text.trim();
+    final n = int.tryParse(toWestern(_target.text)) ?? 33;
+    if (x.isEmpty) return setState(() => err = tr('املأ العنوان والنص'));
+    if (n < 1 || n > 100000) return setState(() => err = tr('العدد من 1 إلى 100000'));
+    Navigator.pop(context, ZikrItem(
+      id: widget.init?.id ?? 'z_${DateTime.now().microsecondsSinceEpoch}',
+      title: t.isEmpty ? (type == 1 ? tr('دعاء') : tr('ذكر')) : t,
+      text: x,
+      type: type,
+      target: n,
+      count: widget.init?.count ?? 0,
+      rounds: widget.init?.rounds ?? 0,
+    ));
+  }
+
+  @override Widget build(BuildContext context) => AlertDialog(
+    title: Text(tr(widget.init == null ? 'إضافة ذكر للمجموعة' : 'تعديل')),
+    scrollable: true,
+    content: Column(mainAxisSize: MainAxisSize.min, children: [
+      SegmentedButton<int>(
+        segments: [ButtonSegment(value: 0, label: Text(tr('ذكر'))), ButtonSegment(value: 1, label: Text(tr('دعاء')))],
+        selected: {type}, onSelectionChanged: (v) => setState(() => type = v.first),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _title, textDirection: TextDirection.rtl,
+        textInputAction: TextInputAction.next,
+        decoration: InputDecoration(labelText: tr('عنوان')),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _text, minLines: 3, maxLines: 8, textDirection: TextDirection.rtl,
+        decoration: InputDecoration(labelText: tr('نص'), errorText: err),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _target, keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))],
+        decoration: InputDecoration(labelText: tr('عدد التسبيحات')),
+      ),
+    ]),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إلغاء'))),
+      FilledButton(onPressed: _ok, child: Text(tr('حفظ'))),
+    ],
+  );
+}
+
+// ───────────── صفحة سلة المهملات ─────────────
+class TrashPage extends StatefulWidget {
+  const TrashPage({super.key, required this.prefs});
+  final SharedPreferences prefs;
+  @override State<TrashPage> createState() => _TrashPageState();
+}
+
+class _TrashPageState extends State<TrashPage> {
+  late List<TrashItem> trash = loadTrash(widget.prefs);
+
+  void _save() => saveTrash(widget.prefs, trash);
+
+  IconData _iconForType(String type) {
+    switch (type) {
+      case 'group': return Icons.folder;
+      case 'zikr': return Icons.auto_awesome;
+      case 'dhikr': return Icons.auto_awesome;
+      case 'counter_reset': return Icons.restart_alt;
+      case 'dhikr_reset': return Icons.restart_alt;
+      default: return Icons.delete;
+    }
+  }
+
+  String _typeLabel(String type) {
+    switch (type) {
+      case 'group': return tr('مجموعة');
+      case 'zikr': return tr('عنصر');
+      case 'dhikr': return tr('ذكر');
+      case 'counter_reset': return tr('تصفير عدّاد');
+      case 'dhikr_reset': return tr('تصفير عدّاد');
+      default: return tr('عنصر');
+    }
+  }
+
+  Future<void> _restoreData(TrashItem item) async {
+    final p = widget.prefs;
+    if (item.type == 'group') {
+      final group = DhikrGroup.fromJson(item.data);
+      final groups = loadAdhkarGroups(p);
+      if (!groups.any((g) => g.id == group.id)) groups.insert(0, group);
+      saveAdhkarGroups(p, groups);
+    } else if (item.type == 'zikr') {
+      final zikr = ZikrItem.fromJson(item.data);
+      final groups = loadAdhkarGroups(p);
+      final gIdx = groups.indexWhere((g) => g.title == item.groupTitle);
+      if (gIdx >= 0) {
+        if (!groups[gIdx].items.any((z) => z.id == zikr.id)) groups[gIdx].items.insert(0, zikr);
+      } else {
+        groups.insert(0, DhikrGroup(id: 'g_${DateTime.now().microsecondsSinceEpoch}', title: item.groupTitle ?? tr('مجموعة'), icon: 'menu_book', items: [zikr]));
+      }
+      saveAdhkarGroups(p, groups);
+    } else if (item.type == 'counter_reset') {
+      final zikr = ZikrItem.fromJson(item.data);
+      final groups = loadAdhkarGroups(p);
+      final gIdx = groups.indexWhere((g) => g.title == item.groupTitle);
+      if (gIdx >= 0) {
+        final zIdx = groups[gIdx].items.indexWhere((z) => z.id == zikr.id);
+        if (zIdx >= 0) {
+          groups[gIdx].items[zIdx].count = item.data['prevCount'] as int? ?? 0;
+          groups[gIdx].items[zIdx].rounds = item.data['prevRounds'] as int? ?? 0;
+          saveAdhkarGroups(p, groups);
+        }
+      }
+    } else if (item.type == 'dhikr') {
+      final l = loadDhikrList(p);
+      final x = Dhikr.fromJson(item.data);
+      if (!l.any((e) => e.id == x.id)) l.add(x);
+      await p.setString('list', jsonEncode(l.map((e) => e.toJson()).toList()));
+    } else if (item.type == 'dhikr_reset') {
+      final l = loadDhikrList(p);
+      final i = l.indexWhere((e) => e.id == item.data['id']);
+      if (i >= 0) {
+        l[i].count = item.data['prevCount'] as int? ?? 0;
+        l[i].rounds = item.data['prevRounds'] as int? ?? 0;
+        await p.setString('list', jsonEncode(l.map((e) => e.toJson()).toList()));
+        await p.setInt('total', (p.getInt('total') ?? 0) + (item.data['prevTotalDelta'] as int? ?? 0));
+      }
+    }
+  }
+
+  Future<void> _restore(TrashItem item) async {
+    await _restoreData(item);
+    setState(() => trash.removeWhere((e) => e.id == item.id));
+    _save();
+    if (mounted) snack(context, tr('تم الاستعادة'));
+  }
+
+  Future<void> _restoreAll() async {
+    if (trash.isEmpty) return;
+    for (final item in List<TrashItem>.from(trash)) {
+      await _restoreData(item);
+    }
+    setState(() => trash.clear());
+    _save();
+    if (mounted) snack(context, tr('تم استعادة الكل'));
+  }
+
+  Future<void> _deletePermanent(TrashItem item) async {
+    if (!await confirm(context, tr('حذف نهائي'), tr('هل تريد حذف هذا العنصر نهائياً؟'), tr('حذف نهائي')) || !mounted) return;
+    setState(() => trash.removeWhere((e) => e.id == item.id));
+    _save();
+    if (mounted) snack(context, tr('تم الحذف نهائياً'));
+  }
+
+  Future<void> _emptyTrash() async {
+    if (trash.isEmpty) return;
+    if (!await confirm(context, tr('تفريغ المهملات'), tr('سيتم حذف {0} عنصر نهائياً', [trash.length.toString()]), tr('تفريغ')) || !mounted) return;
+    setState(() => trash.clear());
+    _save();
+    if (mounted) snack(context, tr('تم تفريغ المهملات'));
+  }
+
+  String _titleOf(TrashItem item) {
+    final t = item.data['title'];
+    if (t is String && t.isNotEmpty) return t;
+    final x = item.data['text'];
+    if (x is String && x.isNotEmpty) return x;
+    return tr(item.type == 'group' ? 'مجموعة' : 'عنصر');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(tr('سلة المهملات')),
+        actions: [
+          if (trash.isNotEmpty)
+            IconButton(
+              tooltip: tr('استعادة الكل'),
+              icon: const Icon(Icons.restore_from_trash),
+              onPressed: _restoreAll,
+            ),
+          if (trash.isNotEmpty)
+            IconButton(
+              tooltip: tr('تفريغ المهملات'),
+              icon: const Icon(Icons.delete_sweep),
+              onPressed: _emptyTrash,
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: trash.isEmpty
+            ? Center(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.delete_outline, size: 72, color: cs.onSurfaceVariant.withOpacity(0.5)),
+                  const SizedBox(height: 12),
+                  Text(tr('لا توجد عناصر في المهملات'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  Text(tr('حذف تلقائي بعد 30 يوم'), style: TextStyle(color: cs.onSurfaceVariant.withOpacity(0.7), fontSize: 13)),
+                ]),
+              )
+            : ListView.builder(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                itemCount: trash.length,
+                itemBuilder: (_, i) {
+                  final item = trash[i];
+                  return Card.filled(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Row(children: [
+                          Icon(_iconForType(item.type), color: cs.primary, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(
+                                _titleOf(item),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${_typeLabel(item.type)}${item.groupTitle != null ? ' · ${item.groupTitle}' : ''}',
+                                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                              ),
+                            ]),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: item.daysLeft <= 7 ? cs.errorContainer : cs.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${item.daysLeft} ${tr('أيام متبقية')}',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: item.daysLeft <= 7 ? cs.onErrorContainer : cs.onSurfaceVariant,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        ]),
+                        const SizedBox(height: 8),
+                        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                          TextButton.icon(
+                            onPressed: () => _restore(item),
+                            icon: const Icon(Icons.restore, size: 18),
+                            label: Text(tr('استعادة')),
+                          ),
+                          const SizedBox(width: 8),
+                          TextButton.icon(
+                            onPressed: () => _deletePermanent(item),
+                            icon: const Icon(Icons.delete_forever, size: 18),
+                            label: Text(tr('حذف نهائي')),
+                            style: TextButton.styleFrom(foregroundColor: cs.error),
+                          ),
+                        ]),
+                      ]),
+                    ),
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+// ───────────── الصفحات الفرعية للإعدادات ─────────────
 class AppearancePage extends StatelessWidget {
   const AppearancePage({super.key, required this.s});
   final Settings s;
-
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -867,15 +1799,15 @@ class AppearancePage extends StatelessWidget {
                 showDivider: false,
               ),
             ]),
-             Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('عام'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
-             SettingsGroup(children: [
-               SettingsItem(
-                  icon: Icons.format_list_numbered, title: tr('الأرقام العربية'),
-                  subtitle: tr(s.arabic ? 'الأرقام تظهر بالشكل ٠١٢٣' : 'الأرقام تظهر بالشكل 0123'),
-                  trailing: Switch(value: s.arabic, onChanged: (v) => s.update(arabic: v)),
-                  showDivider: false,
-                ),
-             ])
+            Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('عام'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
+            SettingsGroup(children: [
+              SettingsItem(
+                icon: Icons.format_list_numbered, title: tr('الأرقام العربية'),
+                subtitle: tr(s.arabic ? 'الأرقام تظهر بالشكل ٠١٢٣' : 'الأرقام تظهر بالشكل 0123'),
+                trailing: Switch(value: s.arabic, onChanged: (v) => s.update(arabic: v)),
+                showDivider: false,
+              ),
+            ])
           ]),
         ),
       ),
@@ -883,16 +1815,13 @@ class AppearancePage extends StatelessWidget {
   }
 }
 
-// 2. صفحة التفاعل والتنبيهات
 class InteractionPage extends StatelessWidget {
   const InteractionPage({super.key, required this.s});
   final Settings s;
-
   String _unlockLabel(Settings s) {
     final l = loadDhikrList(s.p);
     return l.firstWhere((x) => x.id == s.unlockId, orElse: () => l.first).text;
   }
-
   Future<void> _pickUnlockDhikr(BuildContext c, Settings s) async {
     final r = await showDialog<String>(
       context: c,
@@ -903,7 +1832,6 @@ class InteractionPage extends StatelessWidget {
     );
     if (r != null) s.update(unlockId: r);
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -965,13 +1893,12 @@ class InteractionPage extends StatelessWidget {
   }
 }
 
-// 3. صفحة المميزات الإضافية
 class FeaturesPage extends StatelessWidget {
   const FeaturesPage({super.key, required this.s});
   final Settings s;
-
   @override
   Widget build(BuildContext context) {
+    final trashCount = loadTrash(s.p).length;
     return Scaffold(
       appBar: AppBar(title: Text(tr('مميزات إضافية'))),
       body: SafeArea(
@@ -988,6 +1915,15 @@ class FeaturesPage extends StatelessWidget {
                 icon: Icons.backup_outlined, title: tr('النسخ الاحتياطي والاسترداد'),
                 subtitle: tr('نسخ يدوي وتلقائي إلى مجلد تختاره'),
                 onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => BackupPage(s: s))),
+              ),
+              SettingsItem(
+                icon: Icons.delete_outline,
+                title: tr('سلة المهملات'),
+                subtitle: trashCount > 0 ? '$trashCount ${tr('عناصر محذوفة')}' : tr('لا توجد عناصر'),
+                onTap: () async {
+                  await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => TrashPage(prefs: s.p)));
+                  s.reloadFromPrefs();
+                },
                 showDivider: false,
               ),
             ]),
@@ -998,72 +1934,64 @@ class FeaturesPage extends StatelessWidget {
   }
 }
 
-// ───────────── صفحة الإعدادات الرئيسية (القائمة الجامعة) ─────────────
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, required this.s});
   final Settings s;
-
   @override Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(tr('الإعدادات'))),
-        body: SafeArea(
-          child: ListenableBuilder(
-            listenable: s,
-            builder: (context, _) => ListView(children: [
-              
-              SettingsItem(
-                icon: Icons.palette_outlined, title: tr('المظهر واللغة'),
-                subtitle: tr('اختر السمة واللغة المفضلة'),
-                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AppearancePage(s: s))),
-              ),
-
-              SettingsItem(
-                icon: Icons.notifications_active_outlined, title: tr('التفاعل والتنبيهات'),
-                subtitle: tr('إدارة الاهتزاز ورسائل القفل'),
-                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => InteractionPage(s: s))),
-              ),
-
-              SettingsItem(
-                icon: Icons.star_outlined, title: tr('مميزات إضافية'),
-                subtitle: tr('الزر العائم والنسخ الاحتياطي'),
-                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => FeaturesPage(s: s))),
-              ),
-
-              SettingsItem(
-                icon: Icons.help_outline, title: tr('حول ومساعدة'),
-                subtitle: tr('دليل الاستخدام ومعلومات التطبيق'),
-                onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const GuideAndAboutPage())),
-                showDivider: false,
-              ),
-              const SizedBox(height: 24),
-            ]),
+    appBar: AppBar(title: Text(tr('الإعدادات'))),
+    body: SafeArea(
+      child: ListenableBuilder(
+        listenable: s,
+        builder: (context, _) => ListView(children: [
+          SettingsItem(
+            icon: Icons.palette_outlined, title: tr('المظهر واللغة'),
+            subtitle: tr('اختر السمة واللغة المفضلة'),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => AppearancePage(s: s))),
           ),
-        ),
-      );
+          SettingsItem(
+            icon: Icons.notifications_active_outlined, title: tr('التفاعل والتنبيهات'),
+            subtitle: tr('إدارة الاهتزاز ورسائل القفل'),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => InteractionPage(s: s))),
+          ),
+          SettingsItem(
+            icon: Icons.star_outlined, title: tr('مميزات إضافية'),
+            subtitle: tr('الزر العائم والنسخ الاحتياطي والمهملات'),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => FeaturesPage(s: s))),
+          ),
+          SettingsItem(
+            icon: Icons.help_outline, title: tr('حول ومساعدة'),
+            subtitle: tr('دليل الاستخدام ومعلومات التطبيق'),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const GuideAndAboutPage())),
+            showDivider: false,
+          ),
+          const SizedBox(height: 24),
+        ]),
+      ),
+    ),
+  );
 }
 
-// ───────────── صفحة موحدة للدليل وحول التطبيق ─────────────
 class GuideAndAboutPage extends StatelessWidget {
   const GuideAndAboutPage({super.key});
-
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     Widget item(IconData icon, String title, String desc) => Card.filled(
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              CircleAvatar(backgroundColor: cs.primaryContainer, child: Icon(icon, color: cs.onPrimaryContainer)),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  Text(desc, style: TextStyle(fontSize: 14, height: 1.5, color: cs.onSurfaceVariant)),
-                ]),
-              ),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          CircleAvatar(backgroundColor: cs.primaryContainer, child: Icon(icon, color: cs.onPrimaryContainer)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(desc, style: TextStyle(fontSize: 14, height: 1.5, color: cs.onSurfaceVariant)),
             ]),
           ),
-        );
+        ]),
+      ),
+    );
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -1078,16 +2006,16 @@ class GuideAndAboutPage extends StatelessWidget {
         ),
         body: TabBarView(
           children: [
-            // تاب الدليل
             ListView(padding: const EdgeInsets.symmetric(vertical: 12), children: [
               item(Icons.touch_app, tr('التسبيح الأساسي'), tr('اضغط على الدائرة الوسطى لزيادة العداد. عند اكتمال الهدف يصدر اهتزاز قوي ورسالة.')),
+              item(Icons.menu_book_outlined, tr('الأذكار والأدعية'), tr('أنشئ مجموعات (مثل أذكار الصباح) وأضف الأذكار والأدعية لكل مجموعة مع عدّاد مستقل. اضغط على النص أو زر (عدد) للعد.')),
+              item(Icons.delete_outline, tr('سلة المهملات'), tr('كل ما تحذفه أو تصفره ينتقل إلى سلة المهملات. استعده أو احذفه نهائياً، ويُحذف تلقائياً بعد 30 يوماً.')),
               item(Icons.bubble_chart, tr('الزر العائم (Floating Button)'), tr('فعّل زراً عائماً يظهر فوق جميع التطبيقات.\n• ضغطة قصيرة: تسبيح سريع.\n• ضغطة مطولة: تفتح قائمة لتغيير الذكر.')),
               item(Icons.lock_open, tr('رسالة عند فتح القفل'), tr('من الإعدادات فعّل ميزة تعرض ذكراً عشوائياً أو محدداً كلما فتحت قفل هاتفك، لتذكيرك بالذكر.')),
               item(Icons.backup, tr('النسخ الاحتياطي'), tr('احفظ بياناتك بأمان: انسخ يدوياً أو تلقائياً (يومياً) إلى مجلد تختاره، واستعدها عند الحاجة.')),
               item(Icons.edit_note, tr('تخصيص الأذكار'), tr('اضغط على بطاقة الذكر الحالي لإدارة القائمة: أضف أذكاراً جديدة وحدد أهدافها واحذف ما لا تريده.')),
               item(Icons.palette_outlined, tr('المظهر واللغة'), tr('اختر الوضع الفاتح أو الداكن أو AMOLED أو الأزرق الفاتح، والعربية أو الإنجليزية. يتزامن المظهر مع الزر العائم.')),
             ]),
-            // تاب حول التطبيق
             Center(
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Icon(Icons.favorite_rounded, size: 64, color: cs.primary),
@@ -1118,7 +2046,6 @@ class GuideAndAboutPage extends StatelessWidget {
   }
 }
 
-// ───────────── النسخ الاحتياطي: الصفحة ─────────────
 class BackupPage extends StatefulWidget {
   const BackupPage({super.key, required this.s});
   final Settings s;
@@ -1133,7 +2060,6 @@ class _BackupPageState extends State<BackupPage> {
   int get mins => p.getInt('b_time') ?? 1320;
   void _msg(String t) { if (mounted) snack(context, t); }
   void _refresh() { if (mounted) setState(() {}); }
-
   Future<void> _pickDir() async {
     if (busy) return;
     setState(() => busy = true);
@@ -1160,7 +2086,6 @@ class _BackupPageState extends State<BackupPage> {
       if (mounted) setState(() => busy = false);
     }
   }
-
   Future<void> _backupNow() async {
     if (busy) return;
     if (dir == null) return _msg(tr('اختر مجلد النسخ الاحتياطي أولاً'));
@@ -1169,21 +2094,18 @@ class _BackupPageState extends State<BackupPage> {
     if (mounted) setState(() => busy = false);
     _msg(err ?? tr('تم حفظ النسخة الاحتياطية'));
   }
-
   Future<void> _toggleAuto(bool v) async {
     if (v && dir == null) return _msg(tr('اختر مجلد النسخ الاحتياطي أولاً'));
     await p.setBool('b_auto', v);
     _refresh();
     try { await syncService(p); } catch (_) {}
   }
-
   Future<void> _pickTime() async {
     final r = await showTimePicker(context: context, initialTime: TimeOfDay(hour: mins ~/ 60, minute: mins % 60));
     if (r == null) return;
     await p.setInt('b_time', r.hour * 60 + r.minute);
     _refresh();
   }
-
   Future<void> _restore() async {
     if (busy) return;
     try {
@@ -1216,7 +2138,6 @@ class _BackupPageState extends State<BackupPage> {
       _msg(tr('الملف غير صالح أو تعذرت قراءته'));
     }
   }
-
   @override Widget build(BuildContext context) {
     final a = widget.s.arabic;
     final last = DateTime.tryParse(p.getString('b_last') ?? '');
@@ -1245,7 +2166,6 @@ class _BackupPageState extends State<BackupPage> {
               style: FilledButton.styleFrom(minimumSize: btn),
             ),
           ),
-          
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('النسخ التلقائي', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
           SettingsGroup(children: [
             SettingsItem(
@@ -1260,7 +2180,6 @@ class _BackupPageState extends State<BackupPage> {
               showDivider: false,
             ),
           ]),
-
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('الاسترداد', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
           SettingsGroup(children: [
             SettingsItem(
@@ -1273,7 +2192,7 @@ class _BackupPageState extends State<BackupPage> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Text(
               '${tr('يحفظ الملف الأذكار وعدّاداتها والإعدادات. اختيار مجلد خارجي يحتاج صلاحية «الوصول إلى كل الملفات».')} '
-              '${tr('النسخ التلقائي يعمل عبر خدمة خلفية، وقد يتأخر قليلاً إن كان الهاتف في وضع السكون، ويُنفَّذ عند أول فتح للقفل أو للتطبيق.')}',
+                  '${tr('النسخ التلقائي يعمل عبر خدمة خلفية، وقد يتأخر قليلاً إن كان الهاتف في وضع السكون، ويُنفَّذ عند أول فتح للقفل أو للتطبيق.')}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.6),
             ),
           ),
@@ -1283,7 +2202,6 @@ class _BackupPageState extends State<BackupPage> {
   }
 }
 
-// ───────────── المسبحة ─────────────
 class Rosary extends StatelessWidget {
   const Rosary({super.key, required this.size, required this.beads, required this.count, required this.target, required this.spin, required this.arabic, required this.onTap, this.onLongPress});
   final double size;
@@ -1291,7 +2209,6 @@ class Rosary extends StatelessWidget {
   final bool arabic;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
-
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final mini = size < 200;
@@ -1330,7 +2247,6 @@ class BeadPainter extends CustomPainter {
   final double spin;
   final int beads, done;
   final Color on, off, line, mark;
-
   @override void paint(Canvas canvas, Size size) {
     final mini = size.width < 200;
     final c = size.center(Offset.zero);
@@ -1348,7 +2264,6 @@ class BeadPainter extends CustomPainter {
     final hw = mini ? 5.0 : 8.0, h = mini ? 7.0 : 11.0;
     canvas.drawPath(Path()..moveTo(c.dx - hw, 0)..lineTo(c.dx + hw, 0)..lineTo(c.dx, h)..close(), Paint()..color = mark);
   }
-
   @override bool shouldRepaint(covariant BeadPainter old) => true;
 }
 
@@ -1362,7 +2277,6 @@ class _AddDialogState extends State<AddDialog> {
   final _num = TextEditingController(text: '33');
   String? err;
   @override void dispose() { _txt.dispose(); _num.dispose(); super.dispose(); }
-
   void _ok() {
     final text = _txt.text.trim();
     final n = int.tryParse(toWestern(_num.text));
@@ -1370,23 +2284,22 @@ class _AddDialogState extends State<AddDialog> {
     if (n == null || n < 1 || n > 100000) return setState(() => err = tr('العدد من 1 إلى 100000'));
     Navigator.pop(context, Dhikr(id: DateTime.now().microsecondsSinceEpoch.toString(), text: text, target: n));
   }
-
   @override Widget build(BuildContext context) => AlertDialog(
-        title: Text(tr('إضافة ذكر')), scrollable: true,
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: _txt, autofocus: true, minLines: 1, maxLines: 3, textDirection: TextDirection.rtl, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: tr('نص الذكر'))),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _num, keyboardType: TextInputType.number,
-            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))],
-            decoration: InputDecoration(labelText: tr('عدد التسبيحات (الهدف)'), errorText: err),
-          ),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إلغاء'))),
-          FilledButton(onPressed: _ok, child: Text(tr('إضافة'))),
-        ],
-      );
+    title: Text(tr('إضافة ذكر')), scrollable: true,
+    content: Column(mainAxisSize: MainAxisSize.min, children: [
+      TextField(controller: _txt, autofocus: true, minLines: 1, maxLines: 3, textDirection: TextDirection.rtl, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: tr('نص الذكر'))),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _num, keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))],
+        decoration: InputDecoration(labelText: tr('عدد التسبيحات (الهدف)'), errorText: err),
+      ),
+    ]),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إلغاء'))),
+      FilledButton(onPressed: _ok, child: Text(tr('إضافة'))),
+    ],
+  );
 }
 
 // ───────────── الزر العائم ─────────────
@@ -1439,13 +2352,12 @@ class _FloatTileState extends State<_FloatTile> {
     FlutterOverlayWindow.isActive().then((v) { if (mounted) setState(() => on = v); }).catchError((_) {});
   }
   @override Widget build(BuildContext context) => Switch(
-        value: on,
-        onChanged: (v) async { final r = await toggleOverlay(context, v); if (mounted) setState(() => on = r); },
-      );
+    value: on,
+    onChanged: (v) async { final r = await toggleOverlay(context, v); if (mounted) setState(() => on = r); },
+  );
 }
 
 final _look = ValueNotifier<String>('0|true|${defaultLang()}');
-
 @pragma('vm:entry-point')
 void overlayMain() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -1472,7 +2384,6 @@ class _OverlayBodyState extends State<OverlayBody> {
   OverlayPosition? saved;
   Timer? timer;
   DateTime lastWrite = DateTime.fromMillisecondsSinceEpoch(0), lastFix = DateTime.fromMillisecondsSinceEpoch(0);
-
   Dhikr? get d => list.isEmpty ? null : list[sel];
   int get compact => compactFor(sw);
 
@@ -1672,10 +2583,10 @@ class _OverlayBodyState extends State<OverlayBody> {
   }
 
   @override Widget build(BuildContext context) => Material(
-        type: MaterialType.transparency,
-        child: LayoutBuilder(builder: (_, c) {
-          if (c.maxWidth.isFinite) winW = c.maxWidth;
-          return switching ? const SizedBox.shrink() : open ? _panel() : FittedBox(fit: BoxFit.contain, child: _compact());
-        }),
-      );
+    type: MaterialType.transparency,
+    child: LayoutBuilder(builder: (_, c) {
+      if (c.maxWidth.isFinite) winW = c.maxWidth;
+      return switching ? const SizedBox.shrink() : open ? _panel() : FittedBox(fit: BoxFit.contain, child: _compact());
+    }),
+  );
 }
