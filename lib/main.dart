@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vibration/vibration.dart';
 
 const appName = 'رَفِيق Rafik';
-const appVersion = '1.3.0';
+const appVersion = '1.3.1';
 const developerName = 'السيد انس';
 const accountsLink = 'https://mez.ink/mranass002/mranass002';
 const accountsShort = 'mez.ink/mranass002/mranass002';
@@ -44,7 +44,6 @@ Future<void> main() async {
   runApp(App(prefs: prefs));
 }
 
-// ───────────── اللغة: عربي / English ─────────────
 String _lang = 'ar';
 String defaultLang() => PlatformDispatcher.instance.locale.languageCode == 'en' ? 'en' : 'ar';
 void loadLang(SharedPreferences p) => _lang = p.getString('lang') ?? defaultLang();
@@ -229,9 +228,15 @@ final _en = <String, String>{
   'نوع': 'Type',
   'تاريخ الحذف': 'Deleted at',
   'أيام متبقية': 'Days left',
+  'الإحصائيات': 'Statistics',
+  'عرض إحصائيات التسبيح': 'View dhikr statistics',
+  'إجمالي التسبيحات': 'Total dhikr count',
+  'أكثر ذكر': 'Most used dhikr',
+  'لا توجد بيانات': 'No data available',
+  'لا توجد نتائج': 'No results found',
+  'ابحث في المجموعات والأذكار': 'Search in groups and dhikr',
 };
 
-// ───────────── أدوات عامة ─────────────
 const _ad = '٠١٢٣٤٥٦٧٨٩';
 String adig(String s, bool a) => a ? s.replaceAllMapped(RegExp(r'\d'), (m) => _ad[int.parse(m[0]!)]) : s;
 String digits(int v, bool a) => adig('$v', a);
@@ -260,7 +265,6 @@ Future<void> buzz(bool strong) async {
   strong ? HapticFeedback.heavyImpact() : HapticFeedback.selectionClick();
 }
 
-// ───────────── النماذج والإعدادات ─────────────
 class Dhikr {
   Dhikr({required this.id, required this.text, required this.target, this.count = 0, this.rounds = 0});
   final String id, text;
@@ -323,17 +327,15 @@ class Settings extends ChangeNotifier {
   }
 }
 
-// ───────────── نماذج الأذكار الجديدة (المجموعات) ─────────────
 class ZikrItem {
   ZikrItem({required this.id, required this.title, required this.text, required this.type, this.target = 33, this.count = 0, this.rounds = 0});
   final String id;
   final String title;
   final String text;
-  final int type; // 0 = ذكر، 1 = دعاء
+  final int type;
   int target;
   int count;
   int rounds;
-
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'text': text, 'type': type,
     'target': target, 'count': count, 'rounds': rounds,
@@ -356,7 +358,6 @@ class DhikrGroup {
   final String title;
   final String icon;
   final List<ZikrItem> items;
-
   Map<String, dynamic> toJson() => {
     'id': id, 'title': title, 'icon': icon,
     'items': items.map((e) => e.toJson()).toList(),
@@ -369,23 +370,13 @@ class DhikrGroup {
   );
 }
 
-// ───────────── سلة المهملات ─────────────
 class TrashItem {
-  TrashItem({
-    required this.id,
-    required this.type,
-    required this.data,
-    required this.deletedAt,
-    this.groupTitle,
-  });
+  TrashItem({required this.id, required this.type, required this.data, required this.deletedAt, this.groupTitle});
   final String id;
-  // 'group', 'zikr', 'counter_reset'  (داخل المجموعات)
-  // 'dhikr', 'dhikr_reset'            (الشاشة الرئيسية)
   final String type;
   final Map<String, dynamic> data;
-  final String deletedAt; // ISO8601
+  final String deletedAt;
   final String? groupTitle;
-
   Map<String, dynamic> toJson() => {
     'id': id, 'type': type, 'data': data, 'deletedAt': deletedAt, 'groupTitle': groupTitle,
   };
@@ -396,7 +387,6 @@ class TrashItem {
     deletedAt: j['deletedAt'] as String,
     groupTitle: j['groupTitle'] as String?,
   );
-
   int get daysLeft {
     final deleted = DateTime.tryParse(deletedAt);
     if (deleted == null) return 30;
@@ -410,9 +400,7 @@ List<TrashItem> loadTrash(SharedPreferences p) {
   if (raw == null) return [];
   try {
     return (jsonDecode(raw) as List).map((e) => TrashItem.fromJson(e as Map<String, dynamic>)).toList();
-  } catch (_) {
-    return [];
-  }
+  } catch (_) { return []; }
 }
 
 void saveTrash(SharedPreferences p, List<TrashItem> trash) {
@@ -436,7 +424,6 @@ void addToTrash(SharedPreferences p, TrashItem item) {
   saveTrash(p, trash);
 }
 
-// الأذكار تبدأ فارغة — المستخدم يضيف ما يشاء
 List<DhikrGroup> defaultAdhkarGroups() => [];
 
 List<DhikrGroup> loadAdhkarGroups(SharedPreferences p) {
@@ -445,16 +432,13 @@ List<DhikrGroup> loadAdhkarGroups(SharedPreferences p) {
   try {
     final l = (jsonDecode(raw) as List).map((e) => DhikrGroup.fromJson(e as Map<String, dynamic>)).toList();
     return l.isEmpty ? defaultAdhkarGroups() : l;
-  } catch (_) {
-    return defaultAdhkarGroups();
-  }
+  } catch (_) { return defaultAdhkarGroups(); }
 }
 
 void saveAdhkarGroups(SharedPreferences p, List<DhikrGroup> groups) {
   p.setString('adhkar_groups', jsonEncode(groups.map((e) => e.toJson()).toList()));
 }
 
-// ───────────── مكونات واجهة الإعدادات الاحترافية ─────────────
 class SettingsGroup extends StatelessWidget {
   final List<Widget> children;
   const SettingsGroup({super.key, required this.children});
@@ -463,10 +447,7 @@ class SettingsGroup extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      decoration: BoxDecoration(
-        color: cs.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: cs.surfaceContainerLow, borderRadius: BorderRadius.circular(16)),
       child: Column(children: children),
     );
   }
@@ -479,10 +460,7 @@ class SettingsItem extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool showDivider;
-  const SettingsItem({
-    super.key, required this.icon, required this.title, this.subtitle,
-    this.trailing, this.onTap, this.showDivider = true,
-  });
+  const SettingsItem({super.key, required this.icon, required this.title, this.subtitle, this.trailing, this.onTap, this.showDivider = true});
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -508,7 +486,6 @@ class SettingsItem extends StatelessWidget {
   }
 }
 
-// ───────────── الخدمة الخلفية ─────────────
 bool _needSvc(SharedPreferences p) => (p.getBool('u_on') ?? false) || (p.getBool('b_auto') ?? false);
 Future<void> syncService(SharedPreferences p) async {
   final svc = FlutterBackgroundService();
@@ -579,7 +556,6 @@ Future<String?> showUnlockDhikr({bool force = false}) async {
   } catch (_) { return null; }
 }
 
-// ───────────── النسخ الاحتياطي ─────────────
 const _bKeys = ['list', 'sel', 'total', 'theme', 'lang', 'amoled', 'arabic', 'vib', 'u_on', 'u_snd', 'u_rand', 'u_id', 'adhkar_groups', 'trash'];
 Future<String?> writeBackup(SharedPreferences p, {required bool auto}) async {
   final dir = p.getString('b_dir');
@@ -633,7 +609,6 @@ Future<bool> ensureStoragePermission() async {
   } catch (_) { return false; }
 }
 
-// ───────────── الثيم والتطبيق ─────────────
 ThemeMode modeOf(int theme) => theme == 0 ? ThemeMode.system : theme == 2 ? ThemeMode.dark : ThemeMode.light;
 ThemeData buildTheme(Brightness b, bool amoled, {bool blue = false}) {
   var cs = ColorScheme.fromSeed(seedColor: blue ? const Color(0xFF3AA9E6) : primaryColor, brightness: b).copyWith(secondary: secondaryColor);
@@ -690,7 +665,6 @@ class _AppState extends State<App> {
   );
 }
 
-// ───────────── الشاشة الرئيسية ─────────────
 class Home extends StatefulWidget {
   const Home({super.key, required this.prefs, required this.s});
   final SharedPreferences prefs;
@@ -704,12 +678,19 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   int spin = 0;
   Timer? _timer;
   String? _key;
+  
+  final _counterNotifier = ValueNotifier<int>(0);
+  final _roundsNotifier = ValueNotifier<int>(0);
+  final _totalNotifier = ValueNotifier<int>(0);
+  final _progressNotifier = ValueNotifier<double>(0.0);
+  
   Settings get s => widget.s;
   SharedPreferences get p => widget.prefs;
   Dhikr get d => list[sel];
   int get beads => beadsFor(d.target);
   String n(int v) => digits(v, s.arabic);
   String _snap() => '${p.getString('list')}|${p.getInt('sel')}|${p.getInt('total')}';
+  
   @override void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
@@ -719,11 +700,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   @override void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _counterNotifier.dispose();
+    _roundsNotifier.dispose();
+    _totalNotifier.dispose();
+    _progressNotifier.dispose();
     super.dispose();
   }
   void _start() {
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(milliseconds: 800), (_) async {
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) async {
       await p.reload();
       if (_snap() != _key && mounted) setState(_load);
     });
@@ -743,6 +728,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     total = p.getInt('total') ?? 0;
     spin = d.count % beads;
     _key = _snap();
+    _counterNotifier.value = d.count;
+    _roundsNotifier.value = d.rounds;
+    _totalNotifier.value = total;
+    _progressNotifier.value = d.target <= 0 ? 0.0 : (d.count / d.target).clamp(0.0, 1.0);
   }
   void save() {
     p.setString('list', jsonEncode(list.map((e) => e.toJson()).toList()));
@@ -757,6 +746,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       if (d.count >= d.target) { d.count = 0; d.rounds++; done = true; }
       if (spin % beads != d.count % beads) spin = spin - spin % beads + d.count % beads;
     });
+    _counterNotifier.value = d.count;
+    _roundsNotifier.value = d.rounds;
+    _totalNotifier.value = total;
+    _progressNotifier.value = d.target <= 0 ? 0.0 : (d.count / d.target).clamp(0.0, 1.0);
     if (s.vib) buzz(done);
     save();
     if (done) snack(context, tr('أتممت {0} — تقبّل الله', [n(d.target)]));
@@ -764,6 +757,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   void _undo() {
     if (d.count == 0) return;
     setState(() { d.count--; total = math.max(0, total - 1); spin--; if (spin < 0) spin += beads; });
+    _counterNotifier.value = d.count;
+    _roundsNotifier.value = d.rounds;
+    _totalNotifier.value = total;
+    _progressNotifier.value = d.target <= 0 ? 0.0 : (d.count / d.target).clamp(0.0, 1.0);
     save();
   }
   Future<void> _reset() async {
@@ -778,6 +775,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ));
     }
     setState(() { total = math.max(0, total - delta); d.count = 0; d.rounds = 0; spin = 0; });
+    _counterNotifier.value = 0;
+    _roundsNotifier.value = 0;
+    _totalNotifier.value = total;
+    _progressNotifier.value = 0.0;
     save();
     if (mounted) snack(context, tr('تم نقله للمهملات'));
   }
@@ -888,7 +889,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme, tt = Theme.of(context).textTheme;
-    final progress = d.target <= 0 ? 0.0 : (d.count / d.target).clamp(0.0, 1.0);
     final sub = tt.labelMedium?.copyWith(color: cs.onSurfaceVariant);
     return Scaffold(
       appBar: AppBar(
@@ -943,11 +943,20 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           const SizedBox(height: 12),
                           Text(d.text, textAlign: TextAlign.center, textDirection: TextDirection.rtl, style: tt.headlineSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.6)),
                           const SizedBox(height: 16),
-                          LinearProgressIndicator(value: progress, minHeight: 8, borderRadius: BorderRadius.circular(8)),
+                          ValueListenableBuilder<double>(
+                            valueListenable: _progressNotifier,
+                            builder: (_, progress, __) => LinearProgressIndicator(value: progress, minHeight: 8, borderRadius: BorderRadius.circular(8)),
+                          ),
                           const SizedBox(height: 8),
                           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                            Text('${n(d.count)} / ${n(d.target)}', style: sub),
-                            Text('${n((progress * 100).round())}%', style: sub),
+                            ValueListenableBuilder<int>(
+                              valueListenable: _counterNotifier,
+                              builder: (_, count, __) => Text('${n(count)} / ${n(d.target)}', style: sub),
+                            ),
+                            ValueListenableBuilder<double>(
+                              valueListenable: _progressNotifier,
+                              builder: (_, progress, __) => Text('${n((progress * 100).round())}%', style: sub),
+                            ),
                           ]),
                         ]),
                       ),
@@ -961,9 +970,17 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                   ),
                   const SizedBox(height: 20),
                   Row(children: [
-                    _stat(Icons.loop, tr('الدورات'), n(d.rounds)), const SizedBox(width: 10),
-                    _stat(Icons.flag_outlined, tr('الهدف'), n(d.target)), const SizedBox(width: 10),
-                    _stat(Icons.functions, tr('المجموع'), n(total)),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _roundsNotifier,
+                      builder: (_, rounds, __) => _stat(Icons.loop, tr('الدورات'), n(rounds)),
+                    ),
+                    const SizedBox(width: 10),
+                    _stat(Icons.flag_outlined, tr('الهدف'), n(d.target)),
+                    const SizedBox(width: 10),
+                    ValueListenableBuilder<int>(
+                      valueListenable: _totalNotifier,
+                      builder: (_, total, __) => _stat(Icons.functions, tr('المجموع'), n(total)),
+                    ),
                   ]),
                   const SizedBox(height: 16),
                   Container(
@@ -984,7 +1001,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   }
 }
 
-// ───────────── صفحة المجموعات (الأذكار والأدعية) ─────────────
 class AdhkarPage extends StatefulWidget {
   const AdhkarPage({super.key, required this.prefs});
   final SharedPreferences prefs;
@@ -992,7 +1008,47 @@ class AdhkarPage extends StatefulWidget {
 }
 
 class _AdhkarPageState extends State<AdhkarPage> {
-  late List<DhikrGroup> groups = loadAdhkarGroups(widget.prefs);
+  late List<DhikrGroup> groups = [];
+  List<DhikrGroup> filteredGroups = [];
+  bool isLoading = true;
+  String searchQuery = '';
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final loaded = loadAdhkarGroups(widget.prefs);
+      if (mounted) setState(() {
+        groups = loaded;
+        filteredGroups = loaded;
+        isLoading = false;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _filterGroups(String query) {
+    setState(() {
+      searchQuery = query;
+      if (query.isEmpty) {
+        filteredGroups = groups;
+      } else {
+        filteredGroups = groups.where((g) => 
+          g.title.toLowerCase().contains(query.toLowerCase()) ||
+          g.items.any((item) => 
+            item.text.toLowerCase().contains(query.toLowerCase()) ||
+            item.title.toLowerCase().contains(query.toLowerCase())
+          )
+        ).toList();
+      }
+    });
+  }
 
   void _save() => saveAdhkarGroups(widget.prefs, groups);
 
@@ -1008,140 +1064,123 @@ class _AdhkarPageState extends State<AdhkarPage> {
   }
 
   Future<void> _addGroup() async {
-    final r = await showDialog<String>(
-      context: context,
-      builder: (_) => const _GroupNameDialog(),
-    );
+    final r = await showDialog<String>(context: context, builder: (_) => const _GroupNameDialog());
     if (r == null || r.trim().isEmpty || !mounted) return;
-    final newGroup = DhikrGroup(
-      id: 'g_${DateTime.now().microsecondsSinceEpoch}',
-      title: r.trim(),
-      icon: 'menu_book',
-    );
-    setState(() => groups.insert(0, newGroup));
+    final newGroup = DhikrGroup(id: 'g_${DateTime.now().microsecondsSinceEpoch}', title: r.trim(), icon: 'menu_book');
+    setState(() { 
+      groups.insert(0, newGroup);
+      _filterGroups(searchQuery);
+    });
     _save();
   }
 
   Future<void> _editGroup(DhikrGroup g) async {
-    final r = await showDialog<String>(
-      context: context,
-      builder: (_) => _GroupNameDialog(init: g.title),
-    );
+    final r = await showDialog<String>(context: context, builder: (_) => _GroupNameDialog(init: g.title));
     if (r == null || r.trim().isEmpty || !mounted) return;
     final idx = groups.indexWhere((e) => e.id == g.id);
     if (idx < 0) return;
-    setState(() {
-      groups[idx] = DhikrGroup(
-        id: g.id, title: r.trim(), icon: g.icon, items: g.items,
-      );
+    setState(() { 
+      groups[idx] = DhikrGroup(id: g.id, title: r.trim(), icon: g.icon, items: g.items);
+      _filterGroups(searchQuery);
     });
     _save();
   }
 
   Future<void> _deleteGroup(DhikrGroup g) async {
     if (!await confirm(context, tr('حذف'), tr('هل تريد حذف «{0}»؟', [g.title]), tr('حذف')) || !mounted) return;
-    addToTrash(widget.prefs, TrashItem(
-      id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
-      type: 'group',
-      data: g.toJson(),
-      deletedAt: DateTime.now().toIso8601String(),
-    ));
-    setState(() => groups.removeWhere((e) => e.id == g.id));
+    addToTrash(widget.prefs, TrashItem(id: 'trash_${DateTime.now().microsecondsSinceEpoch}', type: 'group', data: g.toJson(), deletedAt: DateTime.now().toIso8601String(), groupTitle: g.title));
+    setState(() { 
+      groups.removeWhere((e) => e.id == g.id);
+      _filterGroups(searchQuery);
+    });
     _save();
     if (mounted) snack(context, tr('تم نقله للمهملات'));
   }
 
   void _openGroup(DhikrGroup g) {
-    Navigator.push(context, MaterialPageRoute(
-      builder: (_) => GroupDetailPage(prefs: widget.prefs, group: g, onChanged: _save, allGroups: groups),
-    ));
+    Navigator.push(context, MaterialPageRoute(builder: (_) => GroupDetailPage(prefs: widget.prefs, group: g, onChanged: _save, allGroups: groups)));
   }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(tr('الأذكار والأدعية'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addGroup,
-        icon: const Icon(Icons.add),
-        label: Text(tr('مجموعة جديدة')),
+      appBar: AppBar(
+        title: Text(tr('الأذكار والأدعية')),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(60),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _searchController,
+              decoration: InputDecoration(
+                hintText: tr('ابحث في المجموعات والأذكار'),
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: searchQuery.isNotEmpty 
+                  ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); _filterGroups(''); })
+                  : null,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                filled: true,
+                fillColor: cs.surfaceContainerLow,
+              ),
+              onChanged: _filterGroups,
+            ),
+          ),
+        ),
       ),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _addGroup, icon: const Icon(Icons.add), label: Text(tr('مجموعة جديدة'))),
       body: SafeArea(
-        child: groups.isEmpty
-            ? Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.folder_open, size: 72, color: cs.onSurfaceVariant.withOpacity(0.5)),
-                  const SizedBox(height: 12),
-                  Text(tr('لا توجد مجموعات بعد'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16)),
-                  const SizedBox(height: 6),
-                  Text(tr('اضغط + لإنشاء مجموعة جديدة'), style: TextStyle(color: cs.onSurfaceVariant.withOpacity(0.7), fontSize: 13)),
-                ]),
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
-                itemCount: groups.length,
-                itemBuilder: (_, i) {
-                  final g = groups[i];
-                  final doneCount = g.items.where((e) => e.count >= e.target && e.target > 0).length;
-                  final totalCount = g.items.length;
-                  return Card.filled(
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => _openGroup(g),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(children: [
-                          Container(
-                            width: 56, height: 56,
-                            decoration: BoxDecoration(
-                              color: cs.primaryContainer,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Icon(_iconFor(g.icon), color: cs.onPrimaryContainer, size: 28),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(g.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 4),
-                              Text(
-                                '$doneCount / $totalCount ${tr('إتمام')}',
-                                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
-                              ),
-                              const SizedBox(height: 6),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(4),
-                                child: LinearProgressIndicator(
-                                  value: totalCount == 0 ? 0 : doneCount / totalCount,
-                                  minHeight: 4,
-                                ),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : filteredGroups.isEmpty
+                ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(searchQuery.isNotEmpty ? Icons.search_off : Icons.folder_open, size: 72, color: cs.onSurfaceVariant.withOpacity(0.5)),
+                    const SizedBox(height: 12),
+                    Text(searchQuery.isNotEmpty ? tr('لا توجد نتائج') : tr('لا توجد مجموعات بعد'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16)),
+                    if (searchQuery.isEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(tr('اضغط + لإنشاء مجموعة جديدة'), style: TextStyle(color: cs.onSurfaceVariant.withOpacity(0.7), fontSize: 13)),
+                    ],
+                  ]))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 96),
+                    itemCount: filteredGroups.length,
+                    itemBuilder: (_, i) {
+                      final g = filteredGroups[i];
+                      final doneCount = g.items.where((e) => e.count >= e.target && e.target > 0).length;
+                      final totalCount = g.items.length;
+                      return Card.filled(
+                        margin: const EdgeInsets.symmetric(vertical: 6),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(16),
+                          onTap: () => _openGroup(g),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(children: [
+                              Container(width: 56, height: 56, decoration: BoxDecoration(color: cs.primaryContainer, borderRadius: BorderRadius.circular(16)), child: Icon(_iconFor(g.icon), color: cs.onPrimaryContainer, size: 28)),
+                              const SizedBox(width: 14),
+                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(g.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                                const SizedBox(height: 4),
+                                Text('$doneCount / $totalCount ${tr('إتمام')}', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13)),
+                                const SizedBox(height: 6),
+                                ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: totalCount == 0 ? 0 : doneCount / totalCount, minHeight: 4)),
+                              ])),
+                              PopupMenuButton<String>(
+                                onSelected: (v) { if (v == 'e') _editGroup(g); else if (v == 'd') _deleteGroup(g); },
+                                itemBuilder: (_) => [PopupMenuItem(value: 'e', child: Text(tr('تعديل'))), PopupMenuItem(value: 'd', child: Text(tr('حذف')))],
                               ),
                             ]),
                           ),
-                          PopupMenuButton<String>(
-                            onSelected: (v) {
-                              if (v == 'e') _editGroup(g);
-                              else if (v == 'd') _deleteGroup(g);
-                            },
-                            itemBuilder: (_) => [
-                              PopupMenuItem(value: 'e', child: Text(tr('تعديل'))),
-                              PopupMenuItem(value: 'd', child: Text(tr('حذف'))),
-                            ],
-                          ),
-                        ]),
-                      ),
-                    ),
-                  );
-                },
-              ),
+                        ),
+                      );
+                    },
+                  ),
       ),
     );
   }
 }
 
-// ───────────── حوار اسم المجموعة ─────────────
 class _GroupNameDialog extends StatefulWidget {
   final String? init;
   const _GroupNameDialog({this.init});
@@ -1153,316 +1192,96 @@ class _GroupNameDialogState extends State<_GroupNameDialog> {
   @override void dispose() { _c.dispose(); super.dispose(); }
   @override Widget build(BuildContext context) => AlertDialog(
     title: Text(tr(widget.init == null ? 'مجموعة جديدة' : 'تعديل المجموعة')),
-    content: TextField(
-      controller: _c,
-      autofocus: true,
-      textDirection: TextDirection.rtl,
-      decoration: InputDecoration(labelText: tr('اسم المجموعة')),
-    ),
+    content: TextField(controller: _c, autofocus: true, textDirection: TextDirection.rtl, decoration: InputDecoration(labelText: tr('اسم المجموعة'))),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إلغاء'))),
-      FilledButton(
-        onPressed: () {
-          final t = _c.text.trim();
-          if (t.isEmpty) return;
-          Navigator.pop(context, t);
-        },
-        child: Text(tr('حفظ')),
-      ),
+      FilledButton(onPressed: () { final t = _c.text.trim(); if (t.isEmpty) return; Navigator.pop(context, t); }, child: Text(tr('حفظ'))),
     ],
   );
 }
 
-// ───────────── صفحة تفاصيل المجموعة ─────────────
 class GroupDetailPage extends StatefulWidget {
   final SharedPreferences prefs;
   final DhikrGroup group;
   final VoidCallback onChanged;
   final List<DhikrGroup> allGroups;
-
-  const GroupDetailPage({
-    super.key,
-    required this.prefs,
-    required this.group,
-    required this.onChanged,
-    required this.allGroups,
-  });
-
+  const GroupDetailPage({super.key, required this.prefs, required this.group, required this.onChanged, required this.allGroups});
   @override State<GroupDetailPage> createState() => _GroupDetailPageState();
 }
 
 class _GroupDetailPageState extends State<GroupDetailPage> {
   late DhikrGroup group;
   int filter = -1;
-
-  @override
-  void initState() {
-    super.initState();
-    group = widget.group;
-  }
-
+  @override void initState() { super.initState(); group = widget.group; }
   void _save() {
     final idx = widget.allGroups.indexWhere((e) => e.id == group.id);
-    if (idx >= 0) {
-      widget.allGroups[idx] = group;
-      saveAdhkarGroups(widget.prefs, widget.allGroups);
-      widget.onChanged();
-    }
+    if (idx >= 0) { widget.allGroups[idx] = group; saveAdhkarGroups(widget.prefs, widget.allGroups); widget.onChanged(); }
   }
-
-  List<ZikrItem> get shown =>
-      group.items.where((e) => filter < 0 || e.type == filter).toList();
-
+  List<ZikrItem> get shown => group.items.where((e) => filter < 0 || e.type == filter).toList();
   Future<void> _addItem([ZikrItem? init]) async {
-    final r = await showDialog<ZikrItem>(
-      context: context,
-      builder: (_) => _ZikrItemDialog(init: init),
-    );
+    final r = await showDialog<ZikrItem>(context: context, builder: (_) => _ZikrItemDialog(init: init));
     if (r == null || !mounted) return;
-    setState(() {
-      if (init == null) {
-        group.items.add(r);
-      } else {
-        final i = group.items.indexWhere((e) => e.id == init.id);
-        if (i >= 0) group.items[i] = r;
-      }
-    });
+    setState(() { if (init == null) { group.items.add(r); } else { final i = group.items.indexWhere((e) => e.id == init.id); if (i >= 0) group.items[i] = r; } });
     _save();
   }
-
   Future<void> _deleteItem(ZikrItem item) async {
     if (!await confirm(context, tr('حذف'), tr('هل تريد حذف «{0}»؟', [item.title.isEmpty ? item.text : item.title]), tr('حذف')) || !mounted) return;
-    addToTrash(widget.prefs, TrashItem(
-      id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
-      type: 'zikr',
-      data: item.toJson(),
-      deletedAt: DateTime.now().toIso8601String(),
-      groupTitle: group.title,
-    ));
+    addToTrash(widget.prefs, TrashItem(id: 'trash_${DateTime.now().microsecondsSinceEpoch}', type: 'zikr', data: item.toJson(), deletedAt: DateTime.now().toIso8601String(), groupTitle: group.title));
     setState(() => group.items.removeWhere((e) => e.id == item.id));
     _save();
     if (mounted) snack(context, tr('تم نقله للمهملات'));
   }
-
-  Future<void> _copy(ZikrItem z) async {
-    await Clipboard.setData(ClipboardData(text: z.text));
-    if (mounted) snack(context, tr('تم النسخ'));
-  }
-
+  Future<void> _copy(ZikrItem z) async { await Clipboard.setData(ClipboardData(text: z.text)); if (mounted) snack(context, tr('تم النسخ')); }
   void _increment(ZikrItem item) {
     var done = false;
-    setState(() {
-      if (item.count < item.target) {
-        item.count++;
-      }
-      if (item.count >= item.target && item.target > 0) {
-        done = true;
-      }
-    });
-    buzz(done);
-    _save();
+    setState(() { if (item.count < item.target) item.count++; if (item.count >= item.target && item.target > 0) done = true; });
+    buzz(done); _save();
     if (done) snack(context, tr('أتممت {0} — تقبّل الله', [digits(item.target, false)]));
   }
-
   Future<void> _resetItem(ZikrItem item) async {
     if (!await confirm(context, tr('تصفير العداد'), tr('سيتم تصفير العداد لهذا الذكر.'), tr('تصفير')) || !mounted) return;
-    if (item.count > 0 || item.rounds > 0) {
-      addToTrash(widget.prefs, TrashItem(
-        id: 'trash_${DateTime.now().microsecondsSinceEpoch}',
-        type: 'counter_reset',
-        data: {...item.toJson(), 'prevCount': item.count, 'prevRounds': item.rounds},
-        deletedAt: DateTime.now().toIso8601String(),
-        groupTitle: group.title,
-      ));
-    }
+    if (item.count > 0 || item.rounds > 0) { addToTrash(widget.prefs, TrashItem(id: 'trash_${DateTime.now().microsecondsSinceEpoch}', type: 'counter_reset', data: {...item.toJson(), 'prevCount': item.count, 'prevRounds': item.rounds}, deletedAt: DateTime.now().toIso8601String(), groupTitle: group.title)); }
     setState(() { item.count = 0; item.rounds = 0; });
     _save();
     snack(context, tr('تم نقله للمهملات'));
   }
-
   Future<void> _resetAll() async {
     if (!await confirm(context, tr('تصفير العدادات'), tr('سيتم تصفير جميع العدادات في هذه المجموعة.'), tr('تصفير')) || !mounted) return;
-    for (final it in group.items) {
-      if (it.count > 0 || it.rounds > 0) {
-        addToTrash(widget.prefs, TrashItem(
-          id: 'trash_${DateTime.now().microsecondsSinceEpoch}_${it.id}',
-          type: 'counter_reset',
-          data: {...it.toJson(), 'prevCount': it.count, 'prevRounds': it.rounds},
-          deletedAt: DateTime.now().toIso8601String(),
-          groupTitle: group.title,
-        ));
-      }
-    }
-    setState(() {
-      for (final it in group.items) { it.count = 0; it.rounds = 0; }
-    });
+    for (final it in group.items) { if (it.count > 0 || it.rounds > 0) { addToTrash(widget.prefs, TrashItem(id: 'trash_${DateTime.now().microsecondsSinceEpoch}_${it.id}', type: 'counter_reset', data: {...it.toJson(), 'prevCount': it.count, 'prevRounds': it.rounds}, deletedAt: DateTime.now().toIso8601String(), groupTitle: group.title)); } }
+    setState(() { for (final it in group.items) { it.count = 0; it.rounds = 0; } });
     _save();
     snack(context, tr('تم نقله للمهملات'));
   }
-
-  @override
-  Widget build(BuildContext context) {
+  @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final items = shown;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(group.title),
-        actions: [
-          IconButton(
-            tooltip: tr('تصفير العدادات'),
-            icon: const Icon(Icons.restart_alt),
-            onPressed: group.items.isEmpty ? null : _resetAll,
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addItem(),
-        icon: const Icon(Icons.add),
-        label: Text(tr('إضافة')),
-      ),
-      body: SafeArea(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Wrap(spacing: 8, children: [
-                ChoiceChip(label: Text(tr('الكل')), selected: filter == -1, onSelected: (_) => setState(() => filter = -1)),
-                ChoiceChip(label: Text(tr('أذكار')), selected: filter == 0, onSelected: (_) => setState(() => filter = 0)),
-                ChoiceChip(label: Text(tr('أدعية')), selected: filter == 1, onSelected: (_) => setState(() => filter = 1)),
-              ]),
-            ),
-          ),
-          Expanded(
-            child: items.isEmpty
-                ? Center(
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.library_books_outlined, size: 64, color: cs.onSurfaceVariant.withOpacity(0.5)),
-                      const SizedBox(height: 12),
-                      Text(tr('لا يوجد شيء هنا بعد'), style: TextStyle(color: cs.onSurfaceVariant)),
-                    ]),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
-                    itemCount: items.length,
-                    itemBuilder: (_, i) {
-                      final z = items[i];
-                      final progress = z.target <= 0 ? 0.0 : (z.count / z.target).clamp(0.0, 1.0);
-                      final isDone = z.target > 0 && z.count >= z.target;
-
-                      return Card.filled(
-                        color: isDone ? cs.primaryContainer.withOpacity(0.3) : null,
-                        margin: const EdgeInsets.symmetric(vertical: 5),
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 12),
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Row(children: [
-                              Icon(
-                                z.type == 1 ? Icons.volunteer_activism_outlined : Icons.auto_awesome,
-                                size: 18, color: cs.secondary,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  z.title.isEmpty ? tr(z.type == 1 ? 'دعاء' : 'ذكر') : z.title,
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: tr('نسخ'),
-                                icon: const Icon(Icons.copy, size: 20),
-                                onPressed: () => _copy(z),
-                              ),
-                              PopupMenuButton<String>(
-                                onSelected: (v) {
-                                  if (v == 'e') _addItem(z);
-                                  else if (v == 'r') _resetItem(z);
-                                  else _deleteItem(z);
-                                },
-                                itemBuilder: (_) => [
-                                  PopupMenuItem(value: 'e', child: Text(tr('تعديل'))),
-                                  PopupMenuItem(value: 'r', child: Text(tr('تصفير العداد'))),
-                                  PopupMenuItem(value: 'd', child: Text(tr('حذف'))),
-                                ],
-                              ),
-                            ]),
-
-                            InkWell(
-                              onTap: () => _increment(z),
-                              borderRadius: BorderRadius.circular(12),
-                              child: Padding(
-                                padding: const EdgeInsetsDirectional.only(end: 8, top: 4),
-                                child: SizedBox(
-                                  width: double.infinity,
-                                  child: SelectableText(
-                                    z.text,
-                                    textDirection: TextDirection.rtl,
-                                    textAlign: TextAlign.start,
-                                    style: TextStyle(
-                                      fontSize: 19,
-                                      height: 1.9,
-                                      color: isDone ? cs.onSurfaceVariant.withOpacity(0.6) : null,
-                                      decoration: isDone ? TextDecoration.lineThrough : null,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: LinearProgressIndicator(
-                                value: progress,
-                                minHeight: 6,
-                                backgroundColor: cs.surfaceContainerHighest,
-                                valueColor: AlwaysStoppedAnimation(isDone ? cs.tertiary : cs.primary),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(children: [
-                              Expanded(
-                                child: Text(
-                                  '${digits(z.count, false)} / ${digits(z.target, false)}',
-                                  style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
-                                ),
-                              ),
-                              if (isDone)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                  decoration: BoxDecoration(
-                                    color: cs.tertiaryContainer,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                    Icon(Icons.check_circle, size: 14, color: cs.onTertiaryContainer),
-                                    const SizedBox(width: 4),
-                                    Text(tr('إتمام'), style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer, fontWeight: FontWeight.bold)),
-                                  ]),
-                                ),
-                              const SizedBox(width: 8),
-                              FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                  minimumSize: const Size(0, 44),
-                                ),
-                                onPressed: () => _increment(z),
-                                icon: const Icon(Icons.add_circle, size: 22),
-                                label: Text(tr('عدد'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                              ),
-                            ]),
-                          ]),
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ]),
-      ),
+      appBar: AppBar(title: Text(group.title), actions: [IconButton(tooltip: tr('تصفير العدادات'), icon: const Icon(Icons.restart_alt), onPressed: group.items.isEmpty ? null : _resetAll)]),
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _addItem(), icon: const Icon(Icons.add), label: Text(tr('إضافة'))),
+      body: SafeArea(child: Column(children: [
+        Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4), child: Align(alignment: AlignmentDirectional.centerStart, child: Wrap(spacing: 8, children: [
+          ChoiceChip(label: Text(tr('الكل')), selected: filter == -1, onSelected: (_) => setState(() => filter = -1)),
+          ChoiceChip(label: Text(tr('أذكار')), selected: filter == 0, onSelected: (_) => setState(() => filter = 0)),
+          ChoiceChip(label: Text(tr('أدعية')), selected: filter == 1, onSelected: (_) => setState(() => filter = 1)),
+        ]))),
+        Expanded(child: items.isEmpty ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.library_books_outlined, size: 64, color: cs.onSurfaceVariant.withOpacity(0.5)), const SizedBox(height: 12), Text(tr('لا يوجد شيء هنا بعد'), style: TextStyle(color: cs.onSurfaceVariant))])) : ListView.builder(padding: const EdgeInsets.fromLTRB(12, 4, 12, 96), itemCount: items.length, itemBuilder: (_, i) {
+          final z = items[i];
+          final progress = z.target <= 0 ? 0.0 : (z.count / z.target).clamp(0.0, 1.0);
+          final isDone = z.target > 0 && z.count >= z.target;
+          return Card.filled(color: isDone ? cs.primaryContainer.withOpacity(0.3) : null, margin: const EdgeInsets.symmetric(vertical: 5), child: Padding(padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 10, 12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Icon(z.type == 1 ? Icons.volunteer_activism_outlined : Icons.auto_awesome, size: 18, color: cs.secondary), const SizedBox(width: 8), Expanded(child: Text(z.title.isEmpty ? tr(z.type == 1 ? 'دعاء' : 'ذكر') : z.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))), IconButton(tooltip: tr('نسخ'), icon: const Icon(Icons.copy, size: 20), onPressed: () => _copy(z)), PopupMenuButton<String>(onSelected: (v) { if (v == 'e') _addItem(z); else if (v == 'r') _resetItem(z); else _deleteItem(z); }, itemBuilder: (_) => [PopupMenuItem(value: 'e', child: Text(tr('تعديل'))), PopupMenuItem(value: 'r', child: Text(tr('تصفير العداد'))), PopupMenuItem(value: 'd', child: Text(tr('حذف')))])]),
+            InkWell(onTap: () => _increment(z), borderRadius: BorderRadius.circular(12), child: Padding(padding: const EdgeInsetsDirectional.only(end: 8, top: 4), child: SizedBox(width: double.infinity, child: SelectableText(z.text, textDirection: TextDirection.rtl, textAlign: TextAlign.start, style: TextStyle(fontSize: 19, height: 1.9, color: isDone ? cs.onSurfaceVariant.withOpacity(0.6) : null, decoration: isDone ? TextDecoration.lineThrough : null))))),
+            const SizedBox(height: 10),
+            ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: progress, minHeight: 6, backgroundColor: cs.surfaceContainerHighest, valueColor: AlwaysStoppedAnimation(isDone ? cs.tertiary : cs.primary))),
+            const SizedBox(height: 10),
+            Row(children: [Expanded(child: Text('${digits(z.count, false)} / ${digits(z.target, false)}', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13))), if (isDone) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3), decoration: BoxDecoration(color: cs.tertiaryContainer, borderRadius: BorderRadius.circular(12)), child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.check_circle, size: 14, color: cs.onTertiaryContainer), const SizedBox(width: 4), Text(tr('إتمام'), style: TextStyle(fontSize: 12, color: cs.onTertiaryContainer, fontWeight: FontWeight.bold))])), const SizedBox(width: 8), FilledButton.icon(style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), minimumSize: const Size(0, 44)), onPressed: () => _increment(z), icon: const Icon(Icons.add_circle, size: 22), label: Text(tr('عدد'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)))])
+          ])));
+        })),
+      ])),
     );
   }
 }
 
-// ───────────── حوار إضافة/تعديل ذكر داخل المجموعة ─────────────
 class _ZikrItemDialog extends StatefulWidget {
   final ZikrItem? init;
   const _ZikrItemDialog({this.init});
@@ -1475,12 +1294,7 @@ class _ZikrItemDialogState extends State<_ZikrItemDialog> {
   late final _target = TextEditingController(text: '${widget.init?.target ?? 33}');
   late int type = widget.init?.type ?? 0;
   String? err;
-
-  @override void dispose() {
-    _title.dispose(); _text.dispose(); _target.dispose();
-    super.dispose();
-  }
-
+  @override void dispose() { _title.dispose(); _text.dispose(); _target.dispose(); super.dispose(); }
   void _ok() {
     final t = _title.text.trim();
     final x = _text.text.trim();
@@ -1490,39 +1304,21 @@ class _ZikrItemDialogState extends State<_ZikrItemDialog> {
     Navigator.pop(context, ZikrItem(
       id: widget.init?.id ?? 'z_${DateTime.now().microsecondsSinceEpoch}',
       title: t.isEmpty ? (type == 1 ? tr('دعاء') : tr('ذكر')) : t,
-      text: x,
-      type: type,
-      target: n,
-      count: widget.init?.count ?? 0,
-      rounds: widget.init?.rounds ?? 0,
+      text: x, type: type, target: n,
+      count: widget.init?.count ?? 0, rounds: widget.init?.rounds ?? 0,
     ));
   }
-
   @override Widget build(BuildContext context) => AlertDialog(
     title: Text(tr(widget.init == null ? 'إضافة ذكر للمجموعة' : 'تعديل')),
     scrollable: true,
     content: Column(mainAxisSize: MainAxisSize.min, children: [
-      SegmentedButton<int>(
-        segments: [ButtonSegment(value: 0, label: Text(tr('ذكر'))), ButtonSegment(value: 1, label: Text(tr('دعاء')))],
-        selected: {type}, onSelectionChanged: (v) => setState(() => type = v.first),
-      ),
+      SegmentedButton<int>(segments: [ButtonSegment(value: 0, label: Text(tr('ذكر'))), ButtonSegment(value: 1, label: Text(tr('دعاء')))], selected: {type}, onSelectionChanged: (v) => setState(() => type = v.first)),
       const SizedBox(height: 12),
-      TextField(
-        controller: _title, textDirection: TextDirection.rtl,
-        textInputAction: TextInputAction.next,
-        decoration: InputDecoration(labelText: tr('عنوان')),
-      ),
+      TextField(controller: _title, textDirection: TextDirection.rtl, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: tr('عنوان'))),
       const SizedBox(height: 12),
-      TextField(
-        controller: _text, minLines: 3, maxLines: 8, textDirection: TextDirection.rtl,
-        decoration: InputDecoration(labelText: tr('نص'), errorText: err),
-      ),
+      TextField(controller: _text, minLines: 3, maxLines: 8, textDirection: TextDirection.rtl, decoration: InputDecoration(labelText: tr('نص'), errorText: err)),
       const SizedBox(height: 12),
-      TextField(
-        controller: _target, keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))],
-        decoration: InputDecoration(labelText: tr('عدد التسبيحات')),
-      ),
+      TextField(controller: _target, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))], decoration: InputDecoration(labelText: tr('عدد التسبيحات'))),
     ]),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إلغاء'))),
@@ -1531,7 +1327,6 @@ class _ZikrItemDialogState extends State<_ZikrItemDialog> {
   );
 }
 
-// ───────────── صفحة سلة المهملات ─────────────
 class TrashPage extends StatefulWidget {
   const TrashPage({super.key, required this.prefs});
   final SharedPreferences prefs;
@@ -1539,31 +1334,40 @@ class TrashPage extends StatefulWidget {
 }
 
 class _TrashPageState extends State<TrashPage> {
-  late List<TrashItem> trash = loadTrash(widget.prefs);
+  late List<TrashItem> trash = [];
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final loaded = loadTrash(widget.prefs);
+      if (mounted) setState(() {
+        trash = loaded;
+        isLoading = false;
+      });
+    });
+  }
 
   void _save() => saveTrash(widget.prefs, trash);
 
-  IconData _iconForType(String type) {
-    switch (type) {
-      case 'group': return Icons.folder;
-      case 'zikr': return Icons.auto_awesome;
-      case 'dhikr': return Icons.auto_awesome;
-      case 'counter_reset': return Icons.restart_alt;
-      case 'dhikr_reset': return Icons.restart_alt;
-      default: return Icons.delete;
-    }
-  }
+  IconData _iconForType(String type) => switch (type) {
+    'group' => Icons.folder,
+    'zikr' => Icons.auto_awesome,
+    'dhikr' => Icons.auto_awesome,
+    'counter_reset' => Icons.restart_alt,
+    'dhikr_reset' => Icons.restart_alt,
+    _ => Icons.delete,
+  };
 
-  String _typeLabel(String type) {
-    switch (type) {
-      case 'group': return tr('مجموعة');
-      case 'zikr': return tr('عنصر');
-      case 'dhikr': return tr('ذكر');
-      case 'counter_reset': return tr('تصفير عدّاد');
-      case 'dhikr_reset': return tr('تصفير عدّاد');
-      default: return tr('عنصر');
-    }
-  }
+  String _typeLabel(String type) => switch (type) {
+    'group' => tr('مجموعة'),
+    'zikr' => tr('عنصر'),
+    'dhikr' => tr('ذكر'),
+    'counter_reset' => tr('تصفير عدّاد'),
+    'dhikr_reset' => tr('تصفير عدّاد'),
+    _ => tr('عنصر'),
+  };
 
   Future<void> _restoreData(TrashItem item) async {
     final p = widget.prefs;
@@ -1658,101 +1462,151 @@ class _TrashPageState extends State<TrashPage> {
       appBar: AppBar(
         title: Text(tr('سلة المهملات')),
         actions: [
-          if (trash.isNotEmpty)
-            IconButton(
-              tooltip: tr('استعادة الكل'),
-              icon: const Icon(Icons.restore_from_trash),
-              onPressed: _restoreAll,
-            ),
-          if (trash.isNotEmpty)
-            IconButton(
-              tooltip: tr('تفريغ المهملات'),
-              icon: const Icon(Icons.delete_sweep),
-              onPressed: _emptyTrash,
-            ),
+          if (trash.isNotEmpty) IconButton(tooltip: tr('استعادة الكل'), icon: const Icon(Icons.restore_from_trash), onPressed: _restoreAll),
+          if (trash.isNotEmpty) IconButton(tooltip: tr('تفريغ المهملات'), icon: const Icon(Icons.delete_sweep), onPressed: _emptyTrash),
         ],
       ),
       body: SafeArea(
-        child: trash.isEmpty
-            ? Center(
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.delete_outline, size: 72, color: cs.onSurfaceVariant.withOpacity(0.5)),
-                  const SizedBox(height: 12),
-                  Text(tr('لا توجد عناصر في المهملات'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16)),
-                  const SizedBox(height: 8),
-                  Text(tr('حذف تلقائي بعد 30 يوم'), style: TextStyle(color: cs.onSurfaceVariant.withOpacity(0.7), fontSize: 13)),
-                ]),
-              )
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                itemCount: trash.length,
-                itemBuilder: (_, i) {
-                  final item = trash[i];
-                  return Card.filled(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Row(children: [
-                          Icon(_iconForType(item.type), color: cs.primary, size: 20),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(
-                                _titleOf(item),
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                '${_typeLabel(item.type)}${item.groupTitle != null ? ' · ${item.groupTitle}' : ''}',
-                                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : trash.isEmpty
+                ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.delete_outline, size: 72, color: cs.onSurfaceVariant.withOpacity(0.5)),
+                    const SizedBox(height: 12),
+                    Text(tr('لا توجد عناصر في المهملات'), style: TextStyle(color: cs.onSurfaceVariant, fontSize: 16)),
+                    const SizedBox(height: 8),
+                    Text(tr('حذف تلقائي بعد 30 يوم'), style: TextStyle(color: cs.onSurfaceVariant.withOpacity(0.7), fontSize: 13)),
+                  ]))
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                    itemCount: trash.length,
+                    itemBuilder: (_, i) {
+                      final item = trash[i];
+                      return Card.filled(
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Row(children: [
+                              Icon(_iconForType(item.type), color: cs.primary, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(_titleOf(item), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                const SizedBox(height: 2),
+                                Text('${_typeLabel(item.type)}${item.groupTitle != null ? ' · ${item.groupTitle}' : ''}', style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12)),
+                              ])),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(color: item.daysLeft <= 7 ? cs.errorContainer : cs.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+                                child: Text('${item.daysLeft} ${tr('أيام متبقية')}', style: TextStyle(fontSize: 11, color: item.daysLeft <= 7 ? cs.onErrorContainer : cs.onSurfaceVariant, fontWeight: FontWeight.bold)),
                               ),
                             ]),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: item.daysLeft <= 7 ? cs.errorContainer : cs.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '${item.daysLeft} ${tr('أيام متبقية')}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: item.daysLeft <= 7 ? cs.onErrorContainer : cs.onSurfaceVariant,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ]),
-                        const SizedBox(height: 8),
-                        Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          TextButton.icon(
-                            onPressed: () => _restore(item),
-                            icon: const Icon(Icons.restore, size: 18),
-                            label: Text(tr('استعادة')),
-                          ),
-                          const SizedBox(width: 8),
-                          TextButton.icon(
-                            onPressed: () => _deletePermanent(item),
-                            icon: const Icon(Icons.delete_forever, size: 18),
-                            label: Text(tr('حذف نهائي')),
-                            style: TextButton.styleFrom(foregroundColor: cs.error),
-                          ),
-                        ]),
-                      ]),
-                    ),
-                  );
-                },
-              ),
+                            const SizedBox(height: 8),
+                            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                              TextButton.icon(onPressed: () => _restore(item), icon: const Icon(Icons.restore, size: 18), label: Text(tr('استعادة'))),
+                              const SizedBox(width: 8),
+                              TextButton.icon(onPressed: () => _deletePermanent(item), icon: const Icon(Icons.delete_forever, size: 18), label: Text(tr('حذف نهائي')), style: TextButton.styleFrom(foregroundColor: cs.error)),
+                            ]),
+                          ]),
+                        ),
+                      );
+                    },
+                  ),
       ),
     );
   }
 }
 
-// ───────────── الصفحات الفرعية للإعدادات ─────────────
+class StatisticsPage extends StatelessWidget {
+  const StatisticsPage({super.key, required this.prefs});
+  final SharedPreferences prefs;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    
+    final list = loadDhikrList(prefs);
+    final groups = loadAdhkarGroups(prefs);
+    final total = prefs.getInt('total') ?? 0;
+    
+    int totalDhikrCount = 0;
+    String mostUsedDhikr = '';
+    int maxCount = 0;
+    
+    for (var d in list) {
+      final dTotal = d.count + (d.rounds * d.target);
+      totalDhikrCount += dTotal;
+      if (dTotal > maxCount) {
+        maxCount = dTotal;
+        mostUsedDhikr = d.text;
+      }
+    }
+    
+    for (var g in groups) {
+      for (var item in g.items) {
+        totalDhikrCount += item.count + (item.rounds * item.target);
+      }
+    }
+    
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('الإحصائيات'))),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card.filled(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [Icon(Icons.format_list_numbered, color: cs.primary, size: 28), const SizedBox(width: 12), Text(tr('إجمالي التسبيحات'), style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold))]),
+                  const SizedBox(height: 16),
+                  Text(digits(total + totalDhikrCount, false), style: tt.displayLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card.filled(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [Icon(Icons.star, color: cs.secondary, size: 28), const SizedBox(width: 12), Text(tr('أكثر ذكر'), style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold))]),
+                  const SizedBox(height: 16),
+                  Text(mostUsedDhikr.isNotEmpty ? mostUsedDhikr : tr('لا توجد بيانات'), style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w500), textDirection: TextDirection.rtl),
+                  const SizedBox(height: 8),
+                  Text('${tr('العدد')}: ${digits(maxCount, false)}', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card.filled(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [Icon(Icons.folder, color: cs.primary, size: 28), const SizedBox(width: 12), Text(tr('المجموعات'), style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold))]),
+                  const SizedBox(height: 16),
+                  Text(digits(groups.length, false), style: tt.displayLarge?.copyWith(color: cs.primary, fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card.filled(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [Icon(Icons.auto_awesome, color: cs.secondary, size: 28), const SizedBox(width: 12), Text(tr('الأذكار'), style: tt.titleMedium?.copyWith(fontWeight: FontWeight.bold))]),
+                  const SizedBox(height: 16),
+                  Text(digits(list.length, false), style: tt.displayLarge?.copyWith(color: cs.secondary, fontWeight: FontWeight.bold)),
+                ]),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class AppearancePage extends StatelessWidget {
   const AppearancePage({super.key, required this.s});
   final Settings s;
@@ -1769,28 +1623,22 @@ class AppearancePage extends StatelessWidget {
             SettingsGroup(children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 8, runSpacing: 8,
-                  children: [
-                    ChoiceChip(label: const Text('العربية'), selected: s.lang == 'ar', onSelected: (v) { if (v) s.update(lang: 'ar'); }),
-                    ChoiceChip(label: const Text('English'), selected: s.lang == 'en', onSelected: (v) { if (v) s.update(lang: 'en'); }),
-                  ],
-                ),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  ChoiceChip(label: const Text('العربية'), selected: s.lang == 'ar', onSelected: (v) { if (v) s.update(lang: 'ar'); }),
+                  ChoiceChip(label: const Text('English'), selected: s.lang == 'en', onSelected: (v) { if (v) s.update(lang: 'en'); }),
+                ]),
               ),
             ]),
             Padding(padding: const EdgeInsets.fromLTRB(16, 16, 16, 8), child: Text(tr('سمة التطبيق'), style: TextStyle(fontWeight: FontWeight.bold, color: cs.primary))),
             SettingsGroup(children: [
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 8, runSpacing: 8,
-                  children: [
-                    ChoiceChip(label: Text(tr('الجهاز')), selected: s.theme == 0, onSelected: (_) => s.update(theme: 0)),
-                    ChoiceChip(label: Text(tr('فاتح')), selected: s.theme == 1, onSelected: (_) => s.update(theme: 1)),
-                    ChoiceChip(label: Text(tr('داكن')), selected: s.theme == 2, onSelected: (_) => s.update(theme: 2)),
-                    ChoiceChip(label: Text(tr('أزرق فاتح')), selected: s.theme == 3, onSelected: (_) => s.update(theme: 3)),
-                  ],
-                ),
+                child: Wrap(spacing: 8, runSpacing: 8, children: [
+                  ChoiceChip(label: Text(tr('الجهاز')), selected: s.theme == 0, onSelected: (_) => s.update(theme: 0)),
+                  ChoiceChip(label: Text(tr('فاتح')), selected: s.theme == 1, onSelected: (_) => s.update(theme: 1)),
+                  ChoiceChip(label: Text(tr('داكن')), selected: s.theme == 2, onSelected: (_) => s.update(theme: 2)),
+                  ChoiceChip(label: Text(tr('أزرق فاتح')), selected: s.theme == 3, onSelected: (_) => s.update(theme: 3)),
+                ]),
               ),
               SettingsItem(
                 icon: Icons.brightness_2_outlined, title: tr('أسود AMOLED'),
@@ -1954,6 +1802,11 @@ class SettingsPage extends StatelessWidget {
             onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => InteractionPage(s: s))),
           ),
           SettingsItem(
+            icon: Icons.analytics_outlined, title: tr('الإحصائيات'),
+            subtitle: tr('عرض إحصائيات التسبيح'),
+            onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => StatisticsPage(prefs: s.p))),
+          ),
+          SettingsItem(
             icon: Icons.star_outlined, title: tr('مميزات إضافية'),
             subtitle: tr('الزر العائم والنسخ الاحتياطي والمهملات'),
             onTap: () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => FeaturesPage(s: s))),
@@ -1973,6 +1826,7 @@ class SettingsPage extends StatelessWidget {
 
 class GuideAndAboutPage extends StatelessWidget {
   const GuideAndAboutPage({super.key});
+  static const String accountsShort = 'mez.ink/mranass002/mranass002';
   @override Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     Widget item(IconData icon, String title, String desc) => Card.filled(
@@ -1997,12 +1851,7 @@ class GuideAndAboutPage extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(tr('حول ومساعدة')),
-          bottom: TabBar(
-            tabs: [
-              Tab(text: tr('دليل المستخدم')),
-              Tab(text: tr('حول التطبيق')),
-            ],
-          ),
+          bottom: TabBar(tabs: [Tab(text: tr('دليل المستخدم')), Tab(text: tr('حول التطبيق'))]),
         ),
         body: TabBarView(
           children: [
@@ -2148,45 +1997,18 @@ class _BackupPageState extends State<BackupPage> {
         child: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('النسخ اليدوي', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
           SettingsGroup(children: [
-            SettingsItem(
-              icon: Icons.folder_open, title: tr('مجلد النسخ الاحتياطي'),
-              subtitle: dir ?? tr('لا يوجد مجلد'),
-              onTap: _pickDir,
-            ),
-            SettingsItem(
-              icon: Icons.history, title: tr('آخر نسخة'),
-              subtitle: last == null ? '—' : adig('${last.year}/${_p2(last.month)}/${_p2(last.day)}  ${_p2(last.hour)}:${_p2(last.minute)}', a),
-              showDivider: false,
-            ),
+            SettingsItem(icon: Icons.folder_open, title: tr('مجلد النسخ الاحتياطي'), subtitle: dir ?? tr('لا يوجد مجلد'), onTap: _pickDir),
+            SettingsItem(icon: Icons.history, title: tr('آخر نسخة'), subtitle: last == null ? '—' : adig('${last.year}/${_p2(last.month)}/${_p2(last.day)}  ${_p2(last.hour)}:${_p2(last.minute)}', a), showDivider: false),
           ]),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: FilledButton.icon(
-              onPressed: busy ? null : _backupNow, icon: const Icon(Icons.backup), label: Text(tr('نسخ احتياطي الآن')),
-              style: FilledButton.styleFrom(minimumSize: btn),
-            ),
-          ),
+          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 8), child: FilledButton.icon(onPressed: busy ? null : _backupNow, icon: const Icon(Icons.backup), label: Text(tr('نسخ احتياطي الآن')), style: FilledButton.styleFrom(minimumSize: btn))),
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('النسخ التلقائي', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
           SettingsGroup(children: [
-            SettingsItem(
-              icon: Icons.autorenew, title: tr('نسخ احتياطي تلقائي يومي'),
-              subtitle: tr('يُحفظ في المجلد المحدد، ويُبقي آخر 10 نسخ تلقائية'),
-              trailing: Switch(value: auto, onChanged: _toggleAuto),
-            ),
-            SettingsItem(
-              icon: Icons.schedule, title: tr('وقت النسخ'),
-              subtitle: adig('${_p2(mins ~/ 60)}:${_p2(mins % 60)}', a),
-              onTap: auto ? _pickTime : null,
-              showDivider: false,
-            ),
+            SettingsItem(icon: Icons.autorenew, title: tr('نسخ احتياطي تلقائي يومي'), subtitle: tr('يُحفظ في المجلد المحدد، ويُبقي آخر 10 نسخ تلقائية'), trailing: Switch(value: auto, onChanged: _toggleAuto)),
+            SettingsItem(icon: Icons.schedule, title: tr('وقت النسخ'), subtitle: adig('${_p2(mins ~/ 60)}:${_p2(mins % 60)}', a), onTap: auto ? _pickTime : null, showDivider: false),
           ]),
           const Padding(padding: EdgeInsets.fromLTRB(16, 16, 16, 4), child: Text('الاسترداد', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Colors.grey))),
           SettingsGroup(children: [
-            SettingsItem(
-              icon: Icons.restore, title: tr('استرداد من ملف نسخة احتياطية'),
-              onTap: busy ? null : _restore,
-              showDivider: false,
-            ),
+            SettingsItem(icon: Icons.restore, title: tr('استرداد من ملف نسخة احتياطية'), onTap: busy ? null : _restore, showDivider: false),
           ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -2202,37 +2024,72 @@ class _BackupPageState extends State<BackupPage> {
   }
 }
 
-class Rosary extends StatelessWidget {
+class Rosary extends StatefulWidget {
   const Rosary({super.key, required this.size, required this.beads, required this.count, required this.target, required this.spin, required this.arabic, required this.onTap, this.onLongPress});
   final double size;
   final int beads, count, target, spin;
   final bool arabic;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
-  @override Widget build(BuildContext context) {
+  @override
+  State<Rosary> createState() => _RosaryState();
+}
+
+class _RosaryState extends State<Rosary> with SingleTickerProviderStateMixin {
+  late AnimationController _animController;
+  late Animation<double> _scaleAnimation;
+  
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 150),
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.15).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeOut),
+    );
+  }
+  
+  @override
+  void dispose() {
+    _animController.dispose();
+    super.dispose();
+  }
+  
+  void _handleTap() {
+    _animController.forward().then((_) => _animController.reverse());
+    widget.onTap();
+  }
+  
+  @override
+  Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final mini = size < 200;
+    final mini = widget.size < 200;
     final black = cs.surface == Colors.black;
     final fg = TextStyle(color: black ? cs.primary : cs.onPrimaryContainer);
     return SizedBox.square(
-      dimension: size,
+      dimension: widget.size,
       child: Stack(alignment: Alignment.center, children: [
         TweenAnimationBuilder<double>(
-          tween: Tween<double>(end: spin.toDouble()), duration: const Duration(milliseconds: 200), curve: Curves.easeOut,
-          builder: (_, v, __) => CustomPaint(size: Size.square(size), painter: BeadPainter(v, beads, count % beads, cs.primary, cs.secondaryContainer, cs.outlineVariant, cs.secondary)),
+          tween: Tween<double>(end: widget.spin.toDouble()), duration: const Duration(milliseconds: 200), curve: Curves.easeOut,
+          builder: (_, v, __) => CustomPaint(size: Size.square(widget.size), painter: BeadPainter(v, widget.beads, widget.count % widget.beads, cs.primary, cs.secondaryContainer, cs.outlineVariant, cs.secondary)),
         ),
-        Material(
-          color: black ? cs.surfaceContainerHigh : cs.primaryContainer, elevation: mini ? 1 : 4, shape: const CircleBorder(), clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap, onLongPress: onLongPress,
-            child: SizedBox.square(
-              dimension: size * 0.56,
-              child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: mini ? 8 : 16),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  FittedBox(child: Text(digits(count, arabic), style: fg.copyWith(fontSize: 72, fontWeight: FontWeight.bold))),
-                  Text(tr('من {0}', [digits(target, arabic)]), style: fg.copyWith(fontSize: mini ? 10 : 14)),
-                ]),
+        ScaleTransition(
+          scale: _scaleAnimation,
+          child: Material(
+            color: black ? cs.surfaceContainerHigh : cs.primaryContainer, elevation: mini ? 1 : 4, shape: const CircleBorder(), clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _handleTap, onLongPress: widget.onLongPress,
+              child: SizedBox.square(
+                dimension: widget.size * 0.56,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: mini ? 8 : 16),
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    FittedBox(child: Text(digits(widget.count, widget.arabic), style: fg.copyWith(fontSize: 72, fontWeight: FontWeight.bold))),
+                    Text(tr('من {0}', [digits(widget.target, widget.arabic)]), style: fg.copyWith(fontSize: mini ? 10 : 14)),
+                  ]),
+                ),
               ),
             ),
           ),
@@ -2278,22 +2135,18 @@ class _AddDialogState extends State<AddDialog> {
   String? err;
   @override void dispose() { _txt.dispose(); _num.dispose(); super.dispose(); }
   void _ok() {
-    final text = _txt.text.trim();
-    final n = int.tryParse(toWestern(_num.text));
-    if (text.isEmpty) return setState(() => err = tr('اكتب نص الذكر'));
-    if (n == null || n < 1 || n > 100000) return setState(() => err = tr('العدد من 1 إلى 100000'));
-    Navigator.pop(context, Dhikr(id: DateTime.now().microsecondsSinceEpoch.toString(), text: text, target: n));
-  }
+  final text = _txt.text.trim();
+  final n = int.tryParse(toWestern(_num.text));
+  if (text.isEmpty) return setState(() => err = tr('اكتب نص الذكر'));
+  if (n == null || n < 1 || n > 100000) return setState(() => err = tr('العدد من 1 إلى 100000'));  // ✅ تصحيح
+  Navigator.pop(context, Dhikr(id: DateTime.now().microsecondsSinceEpoch.toString(), text: text, target: n));
+}
   @override Widget build(BuildContext context) => AlertDialog(
     title: Text(tr('إضافة ذكر')), scrollable: true,
     content: Column(mainAxisSize: MainAxisSize.min, children: [
       TextField(controller: _txt, autofocus: true, minLines: 1, maxLines: 3, textDirection: TextDirection.rtl, textInputAction: TextInputAction.next, decoration: InputDecoration(labelText: tr('نص الذكر'))),
       const SizedBox(height: 12),
-      TextField(
-        controller: _num, keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))],
-        decoration: InputDecoration(labelText: tr('عدد التسبيحات (الهدف)'), errorText: err),
-      ),
+      TextField(controller: _num, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩]'))], decoration: InputDecoration(labelText: tr('عدد التسبيحات (الهدف)'), errorText: err)),
     ]),
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('إلغاء'))),
@@ -2302,7 +2155,6 @@ class _AddDialogState extends State<AddDialog> {
   );
 }
 
-// ───────────── الزر العائم ─────────────
 Future<bool> toggleOverlay(BuildContext context, bool on) async {
   final m = ScaffoldMessenger.of(context);
   void say(String text) => m..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(text)));
@@ -2327,10 +2179,15 @@ Future<bool> toggleOverlay(BuildContext context, bool on) async {
     await pr.setDouble('sh', longest);
     final px = (compactFor(shortest) * dpr).round();
     await FlutterOverlayWindow.showOverlay(
-      enableDrag: true, overlayTitle: appName, overlayContent: tr('الزر العائم يعمل'),
-      flag: OverlayFlag.defaultFlag, alignment: OverlayAlignment.centerRight,
-      visibility: NotificationVisibility.visibilityPublic, positionGravity: PositionGravity.none,
-      height: px, width: px,
+      enableDrag: true,
+      overlayTitle: appName,
+      overlayContent: tr('الزر العائم يعمل'),
+      flag: OverlayFlag.defaultFlag,
+      alignment: OverlayAlignment.centerRight,
+      visibility: NotificationVisibility.visibilityPublic,
+      positionGravity: PositionGravity.none,
+      height: px,
+      width: px,
     );
     say(tr('تم تشغيل الزر العائم'));
     return true;
@@ -2399,7 +2256,7 @@ class _OverlayBodyState extends State<OverlayBody> {
     super.initState();
     _refresh();
     _normalize();
-    timer = Timer.periodic(const Duration(milliseconds: 600), (_) { _refresh(); _fixStale(); });
+    timer = Timer.periodic(const Duration(seconds: 1), (_) { _refresh(); _fixStale(); });
   }
 
   @override void dispose() { timer?.cancel(); super.dispose(); }
